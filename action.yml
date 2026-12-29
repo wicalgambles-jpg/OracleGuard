@@ -1,0 +1,66 @@
+name: OracleGuard
+description: Review Python PRs for incompatible calls and fragile assertions.
+author: wicalgambles-jpg
+inputs:
+  base-sha:
+    description: Full base commit in this repository. Defaults to the PR base.
+    required: false
+    default: ""
+  fail-on:
+    description: 'Fail on new review findings, any new finding, or none. Incomplete comparisons still fail.'
+    required: false
+    default: review
+  source-root:
+    description: One extra import root relative to both snapshots, e.g. packages/billing/src.
+    required: false
+    default: ""
+  require:
+    description: Require coverage for calls, order or contracts.
+    required: false
+    default: ""
+outputs:
+  introduced:
+    description: Number of new findings including advice
+    value: ${{ steps.review.outputs.introduced }}
+  blocking:
+    description: Number of new findings that meet the failure policy
+    value: ${{ steps.review.outputs.blocking }}
+  previously-bound:
+    description: Incompatible calls which bound in unchanged source at the base
+    value: ${{ steps.review.outputs.previously-bound }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+      with:
+        python-version: "3.13"
+    - id: input
+      name: Prepare isolated directories
+      shell: bash
+      env:
+        OG_BASE: ${{ inputs.base-sha || github.event.pull_request.base.sha }}
+        OG_HEAD: ${{ github.sha }}
+      run: python -I -B "$GITHUB_ACTION_PATH/tools/action_review.py" prepare
+    - name: Read base snapshot
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      with:
+        ref: ${{ steps.input.outputs.base }}
+        path: ${{ steps.input.outputs.folder }}/before
+        persist-credentials: false
+        fetch-depth: 1
+    - name: Read proposed snapshot
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      with:
+        ref: ${{ steps.input.outputs.head }}
+        path: ${{ steps.input.outputs.folder }}/after
+        persist-credentials: false
+        fetch-depth: 1
+    - id: review
+      name: Compare snapshots and write a job summary
+      shell: bash
+      env:
+        OG_FOLDER: ${{ steps.input.outputs.folder }}
+        OG_POLICY: ${{ inputs.fail-on }}
+        OG_SOURCE_ROOT: ${{ inputs.source-root }}
+        OG_REQUIRE: ${{ inputs.require }}
+      run: python -I -B "$GITHUB_ACTION_PATH/tools/action_review.py" compare

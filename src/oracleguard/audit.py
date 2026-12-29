@@ -52,7 +52,7 @@ def audit(case: dict, *, limit: int = DEFAULT_LIMIT, probe: bool = False) -> dic
     return _audit(case, limit=limit, probe=probe)
 
 
-def _audit(case, *, limit, probe, group=None):
+def _audit(case, *, limit, probe, group=None) -> dict[str, Any]:
     """Only a scanner-validated helper can supply a grouped predicate."""
     require(type(limit) is int and 1 <= limit <= MAX_LIMIT, f"limit must be 1..{MAX_LIMIT}")
     require(type(probe) is bool, "probe must be a boolean")
@@ -92,7 +92,7 @@ def _audit(case, *, limit, probe, group=None):
         require(not spec.allows(probe), "an invalid probe is actually legal")
     require(len({key(x) for x in probes}) == len(probes), "duplicate invalid probe")
 
-    result = dict(
+    result: dict[str, Any] = dict(
         name=name,
         kind=spec.kind,
         assertion=text,

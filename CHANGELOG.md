@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0
+
+- Add `review` for one or two Python snapshots. Compare directories and ZIPs, follow supported local imports and flag new issues even in unchanged files. Identical file moves and repeated occurrences are matched across revisions.
+- Report incompatible calls (OG101), changes to positional binding (OG102) and conditional directory-order dependencies (OG003) alongside the contract checks. Separate advice from review findings and show how much of the project was checked.
+- Add a [read-only pull request workflow](examples/oracleguard.yml), a [Python entry point](docs/review.md) and text, Markdown, HTML, JSON and SARIF reports. Version the [review JSON schema](docs/review.schema.json) independently of the CLI.
+- Keep `scan`, `check`, `demo` and `audit`. Existing users can adopt `review` separately. It uses explicit failure policies and optional coverage requirements. See the [migration examples and limits](docs/review.md).
+- Add [pinned historical changes, controlled comparisons and misses](docs/validation.md). Produce the same standalone application bytes across the tested Python versions.
+
 ## 0.3.0
 
 - Follow arguments, return values and aliases through bounded, same-file Python helpers. Review the call and definition lines in all report formats. Use `scan --no-flow` for direct matches.

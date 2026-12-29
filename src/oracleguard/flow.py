@@ -1,4 +1,4 @@
-"""Bounded same-file data flow over simple helpers. No imports or Python evaluation."""
+"""Bounded data flow over simple helpers. No imports or Python evaluation."""
 
 import ast
 import copy
@@ -30,7 +30,7 @@ from .fixtures import (
     ref,
 )
 from .groups import compile_group
-from .syntax import condition, is_assertion
+from .syntax import condition, is_assertion, standard_assertions
 
 MAX_DEPTH = 5
 MAX_CALLS = 24
@@ -49,12 +49,14 @@ BUILDERS = {
 class Helper:
     fn: ast.FunctionDef
     kind: str
+    path: str = ""
 
 
 @dataclass
 class Frame:
     env: dict
     origins: dict = field(default_factory=dict)
+    path: str = ""
 
 
 @dataclass
@@ -166,13 +168,23 @@ def _safe_value(node, env, rules, fresh=()):
 class Expansion:
     """One statement's work budget, call path and scratch bindings."""
 
-    def __init__(self, globals_, rules, enclosing):
+    def __init__(self, globals_, rules, enclosing, links=None):
+        self.links = links
         self.globals = globals_
         self.enclosing = enclosing
         self.rules = rules
         self.path = []
         self.calls = 0
         self.serial = 0
+
+    def resolve(self, node, env):
+        helper = _callable(node, env)
+        if helper or self.links is None:
+            return helper
+        api = ref(node, env)
+        if api in self.rules:
+            return None
+        return self.links.lookup(api)
 
     def _resolve(self, expr, frame, stack):
         env = frame.env.copy()
@@ -186,23 +198,26 @@ class Expansion:
         class Replace(ast.NodeTransformer):
             # Keep nested scopes intact for the fixture parser. Never expand
             # a local helper name inside a new binding scope.
-            def visit_Lambda(self, n):
-                return n
+            def visit_Lambda(
+                self,
+                node: ast.Lambda | ast.ListComp | ast.DictComp | ast.SetComp | ast.GeneratorExp,
+            ):
+                return node
 
             visit_ListComp = visit_DictComp = visit_SetComp = visit_GeneratorExp = visit_Lambda
 
-            def visit_Name(self, n):
-                for step in frame.origins.get(n.id, ()):
+            def visit_Name(self, node):
+                for step in frame.origins.get(node.id, ()):
                     if step not in engine.path:
                         engine.path.append(step)
                 need(len(engine.path) <= MAX_STEPS, "trace limit")
-                return n
+                return node
 
-            def visit_Call(self, n):
-                helper = _callable(n.func, env)
+            def visit_Call(self, node):
+                helper = engine.resolve(node.func, env)
                 if helper is None:
-                    return self.generic_visit(n)
-                child = engine.bind(helper, n, frame, stack)
+                    return self.generic_visit(node)
+                child = engine.bind(helper, node, frame, stack)
                 value = engine.returned(helper, child, stack + (helper.fn,))
                 engine.serial += 1
                 key = f":temporary{engine.serial}"
@@ -260,11 +275,20 @@ class Expansion:
         values = [self.value(x, parent, stack) for x in call.args]
         keywords = {k.arg: self.value(k.value, parent, stack) for k in call.keywords}
         actual = _arguments(helper, call, values, keywords)
-        self.path.append(dict(function=fn.name, definition=fn.lineno, call=call.lineno))
+        step = dict(function=fn.name, definition=fn.lineno, call=call.lineno)
+        if self.links:
+            step.update(
+                path=helper.path or self.links.path, caller=parent.path or self.links.path
+            )
+        self.path.append(step)
         need(len(self.path) <= MAX_STEPS, "trace limit")
         # A module helper must not see the caller's locals. Only a nested helper
         # can read live enclosing names. Method lookup is limited to direct self.
         base = self.globals if helper.kind == "module" else self.enclosing
+        if helper.kind == "external":
+            if self.links is None:
+                raise Unresolved("external helper needs project context")
+            base = self.links.namespace(helper.path)
         if helper.kind == "method":
             base = {
                 **self.globals,
@@ -272,7 +296,7 @@ class Expansion:
             }
         local = _scope(fn, base)
         local.update(actual)
-        return Frame(local)
+        return Frame(local, path=helper.path)
 
     def returned(self, helper, frame, stack):
         body = _body(helper.fn)
@@ -290,12 +314,12 @@ class Expansion:
                 )
                 graph_call(stmt.value, frame.env)
                 continue
-            need(
+            if not (
                 isinstance(stmt, ast.Assign)
                 and len(stmt.targets) == 1
-                and isinstance(stmt.targets[0], ast.Name),
-                "nonlinear or effectful helper",
-            )
+                and isinstance(stmt.targets[0], ast.Name)
+            ):
+                raise Unresolved("nonlinear or effectful helper")
             key = stmt.targets[0].id
             new_graph = (
                 isinstance(stmt.value, ast.Call) and ref(stmt.value.func, frame.env) in BUILDERS
@@ -319,16 +343,15 @@ class Expansion:
     def condition(self, test, frame):
         """Also support a returned comparison used directly as a predicate."""
         if isinstance(test, ast.Call):
-            helper = _callable(test.func, frame.env)
+            helper = self.resolve(test.func, frame.env)
             if helper:
                 body = _body(helper.fn)
-                if (
-                    len(body) == 1
-                    and isinstance(body[0], ast.Return)
-                    and isinstance(body[0].value, (ast.Compare, ast.BoolOp, ast.UnaryOp))
+                single = body[0] if len(body) == 1 else None
+                if isinstance(single, ast.Return) and isinstance(
+                    single.value, (ast.Compare, ast.BoolOp, ast.UnaryOp)
                 ):
                     child = self.bind(helper, test, frame, ())
-                    return self._resolve(body[0].value, child, (helper.fn,))
+                    return self._resolve(single.value, child, (helper.fn,))
         return self._resolve(test, frame, ())
 
     def validator(self, helper, call, parent, marked):
@@ -369,7 +392,8 @@ class Expansion:
 class Recovery:
     """Augment unmatched assertions. Never replace a direct scanner decision."""
 
-    def __init__(self):
+    def __init__(self, links=None):
+        self.links = links
         self.checks = []
         self.blocked = []
         self.truncated = False
@@ -396,7 +420,7 @@ class Recovery:
                 env[stmt.name] = nested.get(stmt.name, BLOCKED)
                 frame.origins.pop(stmt.name, None)
                 continue
-            engine = Expansion(env if module else self.globals, self.rules, env)
+            engine = Expansion(env if module else self.globals, self.rules, env, self.links)
             try:
                 if is_assertion(stmt):
                     location = stmt.lineno, stmt.col_offset
@@ -429,7 +453,7 @@ class Recovery:
                         not (
                             _pure(c, env)
                             or ref(c.func, env) in self.rules
-                            or _callable(c.func, env)
+                            or engine.resolve(c.func, env)
                         )
                         for c in calls
                     ):
@@ -490,6 +514,8 @@ class Recovery:
         self.rules = rules
         defs = _definitions(tree.body, "module")
         self.globals = {**imports, **defs}
+        if self.links:
+            self.links.add_relative(self.globals)
         # Keep top-level examples and function bodies in separate lexical scopes.
         if any(is_assertion(s) or isinstance(s, ast.Expr) for s in tree.body):
             self._walk(tree.body, {}, module=True)
@@ -503,8 +529,7 @@ class Recovery:
             unit = (
                 len(fn.bases) == 1
                 and ref(fn.bases[0], imports) == "unittest.TestCase"
-                and not {"assertEqual", "assertTrue", "assertFalse", "__getattribute__"}
-                & overrides
+                and standard_assertions(fn)
             )
             plain = not fn.bases
             if not (unit or plain):

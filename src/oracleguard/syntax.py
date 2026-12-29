@@ -2,11 +2,45 @@
 
 import ast
 import copy
+from typing import TypeGuard
 
 from .contracts import ContractError, require
 
 
-def is_assertion(n):
+def standard_assertions(cls):
+    """Reject method overrides as well as class aliases and instance rebinding."""
+    reserved = {
+        "assertEqual",
+        "assertTrue",
+        "assertFalse",
+        "assertListEqual",
+        "assertTupleEqual",
+        "__getattr__",
+        "__getattribute__",
+    }
+    if cls.decorator_list or cls.keywords:
+        return False
+    for node in ast.walk(cls):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name in reserved:
+            return False
+        if (
+            isinstance(node, ast.Name)
+            and node.id in reserved
+            and isinstance(node.ctx, (ast.Store, ast.Del))
+        ):
+            return False
+        if (
+            isinstance(node, ast.Attribute)
+            and node.attr in reserved
+            and isinstance(node.ctx, (ast.Store, ast.Del))
+        ):
+            return False
+        if isinstance(node, ast.alias) and (node.asname or node.name) in reserved:
+            return False
+    return True
+
+
+def is_assertion(n: ast.AST) -> TypeGuard[ast.Assert | ast.Expr]:
     return isinstance(n, ast.Assert) or (
         isinstance(n, ast.Expr)
         and isinstance(n.value, ast.Call)

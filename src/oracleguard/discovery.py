@@ -18,7 +18,7 @@ from .fixtures import (
     need,
     ref,
 )
-from .syntax import condition, is_assertion
+from .syntax import condition, is_assertion, standard_assertions
 
 UNSUPPORTED = (ValueError, TypeError, OverflowError, RecursionError, KeyError, IndexError)
 FUNCTION = (ast.FunctionDef, ast.AsyncFunctionDef)
@@ -75,7 +75,8 @@ def _value(expr, env, rules):
             and builtin(gen.iter.func, env, "range")
             and all(isinstance(a, ast.Constant) for a in gen.iter.args)
         )
-        need(all(n.id == gen.target.id for n in ast.walk(expr.elt) if isinstance(n, ast.Name)))
+        key = name(gen.target)
+        need(all(n.id == key for n in ast.walk(expr.elt) if isinstance(n, ast.Name)))
         return tuple(data(ast.ListComp(elt=expr.elt, generators=expr.generators), env))
     val = env.get(name(expr))
     if isinstance(val, Plan):
@@ -249,9 +250,10 @@ def _advance(s, env, rules):
         seq = data(s.iter, env)
         need(type(seq) is range)
         step = s.body[0]
-        need(isinstance(step, ast.Expr) and isinstance(step.value, ast.Call))
+        if not isinstance(step, ast.Expr) or not isinstance(step.value, ast.Call):
+            raise Unresolved("unsupported fixture or call signature")
         for v in seq:
-            env[s.target.id] = v
+            env[name(s.target)] = v
             graph_call(step.value, env)
     elif isinstance(s, ast.Pass) or (
         isinstance(s, ast.Expr) and isinstance(s.value, ast.Constant)
@@ -297,10 +299,11 @@ def _unmodeled(test, env, rules):
     return (api, len(call.args))
 
 
-def discover(source, rules, opportunities=None, *, recovery=None):
+def discover(source, rules, opportunities=None, *, recovery=None, tree=None):
     """Return matched sites and a separate census of all other supported entry forms."""
     try:
-        tree = ast.parse(source)
+        if tree is None:
+            tree = ast.parse(source)
     except (SyntaxError, ValueError, OverflowError, RecursionError) as exc:
         raise ContractError("cannot parse Python source") from exc
     sites = {
@@ -387,10 +390,7 @@ def discover(source, rules, opportunities=None, *, recovery=None):
             unit = (
                 len(f.bases) == 1
                 and ref(f.bases[0], imports) == "unittest.TestCase"
-                and not (
-                    {"assertEqual", "assertTrue", "assertFalse", "__getattribute__"}
-                    & methods.keys()
-                )
+                and standard_assertions(f)
             )
             base = imports.copy()
             if unit and "setUp" in methods and not methods["setUp"].decorator_list:

@@ -1,0 +1,10 @@
+name: OracleGuard
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: wicalgambles-jpg/OracleGuard@v1.0.0

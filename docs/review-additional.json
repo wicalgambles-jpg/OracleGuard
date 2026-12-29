@@ -1,0 +1,212 @@
+[
+  {
+    "key": "boot",
+    "repo": "PJavis/AgentRag",
+    "group": "development",
+    "base": {
+      "sha": "b1af4385803c578de31a61531f17647f990f78ee",
+      "python_files": 224,
+      "python_sha256": "0c3a5d5fc0aa35ef148e68a2880311f8f3052c57548e649a76f968cd425f7175"
+    },
+    "head": {
+      "sha": "5669325b6f23dd3a73af00052f74dd50e16f8be4",
+      "python_files": 224,
+      "python_sha256": "4c7fd9e952d8d68df5fc0f56630d1b0603ad70dd316b33ca3e64429ffc265b4e"
+    }
+  },
+  {
+    "key": "market",
+    "repo": "kt8943/Comparable-Analysis",
+    "group": "development",
+    "base": {
+      "sha": "2ae400ba08ede6a2eee0cf1c3e78602d1ebff76c",
+      "python_files": 51,
+      "python_sha256": "262a4584d2aef32fdf9aff6acd92c5bbd049b8e61452d8c8dc6d1526ba6030e3"
+    },
+    "head": {
+      "sha": "ec46efd575db1c9a23f572cc0f5d2c83d130b59b",
+      "python_files": 51,
+      "python_sha256": "22fffb822f2c8dfdac75ae29bf389b94c61dc0b4505dcac988e34a93630582b3"
+    }
+  },
+  {
+    "key": "launcher",
+    "repo": "Aketzabarragues/zc-automation-suite",
+    "group": "development",
+    "base": {
+      "sha": "a47066a13c69b4ec9532f5e0dffb2865f2c62b1e",
+      "python_files": 257,
+      "python_sha256": "c5ed5a2e4b346ddba8a24a9a0704e0cdba40761d793abd1e80ee6183b2d21799"
+    },
+    "head": {
+      "sha": "cb7045089c3190037451d76e0bf16b1718bde462",
+      "python_files": 258,
+      "python_sha256": "3ac777a19b057bd10918e2505d03e55acd4a8738149a81f958b9e489022cc99b"
+    }
+  },
+  {
+    "key": "field",
+    "repo": "xuansu44/Dreamdata",
+    "group": "development",
+    "base": {
+      "sha": "2179256ca13f4017ac2a087099266322c6c820b9",
+      "python_files": 47,
+      "python_sha256": "dca65e3ad4bf3a671465459061b487659f637da62f3e9d607b4ed685a8ff5b39"
+    },
+    "head": {
+      "sha": "b451f796e868840d6d5245b737ea48f1330496d7",
+      "python_files": 47,
+      "python_sha256": "ecc0af3f94c95ab50619ad61961e7b5ecd46fded8b8f480b2106ab6963c18bee"
+    }
+  },
+  {
+    "key": "omni",
+    "repo": "omniversion/omniversion",
+    "group": "development",
+    "base": {
+      "sha": "60f50ace3b4427e7c417d55b030e497ae336c42f",
+      "python_files": 44,
+      "python_sha256": "9a69e266f5540f905c33708808c725cd841ab3eefef240a3fad2a2e7dc907184"
+    },
+    "head": {
+      "sha": "a56817ca25c752e2212e2ff791475742550fe537",
+      "python_files": 44,
+      "python_sha256": "bb8e6cbb58d402ce032239a370fc7219350b93cdcd1a0c3fc98f26230f98d889"
+    }
+  },
+  {
+    "key": "proof",
+    "repo": "MikeTheWiTness/JiaoDuiAgent",
+    "group": "development",
+    "base": {
+      "sha": "bf189aac53bcf7502d5516f11c92073520dfba3f",
+      "python_files": 125,
+      "python_sha256": "02e8e17fab1108b22a3d8570cec6822656c17bb370472ab50a880ee193f23ec6"
+    },
+    "head": {
+      "sha": "f80f82e38e14959cdedbe70672e606f42d107aa8",
+      "python_files": 125,
+      "python_sha256": "7b95bed8b93151774f4d7a5ff27406459bddd2bbee0ed3b21a8da5570777a33f"
+    }
+  },
+  {
+    "key": "label",
+    "repo": "g1n0mag1k/hermes-compliance-framework",
+    "group": "fixed",
+    "base": {
+      "sha": "1249e917817427f1d67ee58a2dea98ea7c57c806",
+      "python_files": 105,
+      "python_sha256": "9b5c1271eed12fe1eb69d268c43913e17706eb12ccb87341dec0ff0af5c4bca1"
+    },
+    "head": {
+      "sha": "203b570ff5c5f158f62b8ef4ee88eb3fbf1bbd69",
+      "python_files": 105,
+      "python_sha256": "824dbcd8d2023cbd142ef3ff91d4fa826c782b6cdb0f6624c3c098905aaaccf2"
+    }
+  },
+  {
+    "key": "context2",
+    "repo": "diazvaldiviav/Xentauri-os",
+    "group": "fixed",
+    "base": {
+      "sha": "a1bf7c12cba8b7fe5b9c5fccc16c819b9f66531e",
+      "python_files": 280,
+      "python_sha256": "9e77deca05b7ecaec18d675ab1d0def85fc84d8c5d48fa6d66cc72ef80abc251"
+    },
+    "head": {
+      "sha": "f56800acdcf14e0ba4316cec9d8a80eef548321f",
+      "python_files": 280,
+      "python_sha256": "cdd4cd5b82cd533dbe232b70f20f5b5e9290a2471bc7ad53879f3ecd8860a94d"
+    }
+  },
+  {
+    "key": "embed",
+    "repo": "zhangpang692-ship-it/RAG",
+    "group": "fixed",
+    "base": {
+      "sha": "8752199f45a68124b46a42c111148802f5cdb85b",
+      "python_files": 618,
+      "python_sha256": "51c144a4e7186622bbb9af80a9e327ce9240858b47b240bc17406e9cdef13054"
+    },
+    "head": {
+      "sha": "20544786f0d11b444c2defb28909505b60559fe9",
+      "python_files": 618,
+      "python_sha256": "2211135aa767a1f7738361a7f880fc6945fae744a945138810e14a1f431dfed6"
+    }
+  },
+  {
+    "key": "tags",
+    "repo": "hegemony-sh/hegemony-step-plugins",
+    "group": "fixed",
+    "base": {
+      "sha": "67126513a976b0d734dd70b4d3672ac8a39b8205",
+      "python_files": 97,
+      "python_sha256": "0634006da6c291508d26332e750b50930b1e150b31f486923f7e9659bd36a643"
+    },
+    "head": {
+      "sha": "8dd2540ed46fc3985644b003325b2a5806d65cca",
+      "python_files": 97,
+      "python_sha256": "6a79e731b1133b32b03ce2643ac3fee431bbdcd5c9b4133729214d7d1772371f"
+    }
+  },
+  {
+    "key": "history",
+    "repo": "guqingchong/multi-agent-pipeline",
+    "group": "fixed",
+    "base": {
+      "sha": "1d2a038d09a8b6e307cd7e498a058690517532f7",
+      "python_files": 119,
+      "python_sha256": "33f578e200475c620269700c089b93348a30c01413d176a4aaa761af8da64931"
+    },
+    "head": {
+      "sha": "0677244ed39efec57f12da23f6fcb8b70991c441",
+      "python_files": 119,
+      "python_sha256": "71fad32a0b6f6e6badba43584106a1b21a97a2d1605fa0cf7fd333d01d2a4837"
+    }
+  },
+  {
+    "key": "context2-entry",
+    "repo": "diazvaldiviav/Xentauri-os",
+    "group": "previous",
+    "base": {
+      "sha": "dffe5757da45c23e6eb8b2de3a9e6c04ab88277e",
+      "python_files": 269,
+      "python_sha256": "0e66ab221b84cbaf02b70afdf8913c3ea4a5356e163e6bbb74a87ad32ef41166"
+    },
+    "head": {
+      "sha": "a1bf7c12cba8b7fe5b9c5fccc16c819b9f66531e",
+      "python_files": 280,
+      "python_sha256": "9e77deca05b7ecaec18d675ab1d0def85fc84d8c5d48fa6d66cc72ef80abc251"
+    }
+  },
+  {
+    "key": "label-entry",
+    "repo": "g1n0mag1k/hermes-compliance-framework",
+    "group": "previous",
+    "base": {
+      "sha": "4135db0ab8396fd1469c8fd22a7d274936e7cce8",
+      "python_files": 105,
+      "python_sha256": "529e2fc78baaed45fe8c5befdce2a4e53c5f1251f382a24a09bdb784a2438202"
+    },
+    "head": {
+      "sha": "1249e917817427f1d67ee58a2dea98ea7c57c806",
+      "python_files": 105,
+      "python_sha256": "9b5c1271eed12fe1eb69d268c43913e17706eb12ccb87341dec0ff0af5c4bca1"
+    }
+  },
+  {
+    "key": "history-entry",
+    "repo": "guqingchong/multi-agent-pipeline",
+    "group": "previous",
+    "base": {
+      "sha": "7872dfdd5fbb9e0da64375e587ef5b0c1db15a22",
+      "python_files": 119,
+      "python_sha256": "3b1d3ad29fe5455ee9ae0c75daab34235ef64e98c9bdf17f0ff924cbe20003d5"
+    },
+    "head": {
+      "sha": "1d2a038d09a8b6e307cd7e498a058690517532f7",
+      "python_files": 119,
+      "python_sha256": "33f578e200475c620269700c089b93348a30c01413d176a4aaa761af8da64931"
+    }
+  }
+]

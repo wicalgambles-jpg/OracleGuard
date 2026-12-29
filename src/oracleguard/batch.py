@@ -3,12 +3,13 @@
 import os
 from collections import Counter
 from pathlib import Path
+from typing import Any
 
 from .adapters import validate_rules
 from .audit import _audit, audit
 from .contracts import ContractError, require
 from .discovery import discover
-from .flow import Recovery
+from .flow import Check, Recovery
 from .inputs import MAX_CASES, _decode, read_cases, read_text
 
 MAX_FILES = 1000
@@ -60,7 +61,7 @@ def paths(inputs):
             yield path
 
 
-def failure(source, line, message):
+def failure(source, line, message) -> dict[str, Any]:
     return dict(
         name=source if line is None else f"{source}:{line}",
         source=source,
@@ -107,7 +108,7 @@ def check_files(args):
 
 def scan_files(args):
     rules = validate_rules(_decode(read_text(args.rules))) if args.rules else {}
-    counts = dict(files=0, assertions=0, matched=0, skipped=0, unprocessed=0)
+    counts: dict[str, Any] = dict(files=0, assertions=0, matched=0, skipped=0, unprocessed=0)
     counts.update(flow_sites=0, flow_contexts=0, blocked_calls=0)
     blocked = []
     reasons = Counter()
@@ -141,7 +142,7 @@ def scan_files(args):
                 rows.append(failure(source, None, str(exc)))
                 continue
             counts["assertions"] += len(sites)
-            tasks = [
+            tasks: list[tuple[int, int, str, list, Check | None]] = [
                 (line, column, why, parts, None)
                 for line, column, why, parts in sites
                 if (line, column) not in covered

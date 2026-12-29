@@ -1,0 +1,649 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OracleGuard review report 1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "version",
+    "mode",
+    "policy",
+    "required",
+    "exit_code",
+    "summary",
+    "coverage",
+    "findings",
+    "no_longer_reported",
+    "errors"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "mode": {
+      "enum": [
+        "snapshot",
+        "comparison"
+      ]
+    },
+    "policy": {
+      "enum": [
+        "review",
+        "any",
+        "none"
+      ]
+    },
+    "required": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "calls",
+          "contracts",
+          "order"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "exit_code": {
+      "enum": [
+        0,
+        1,
+        2
+      ]
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "current",
+        "existing",
+        "no_longer_reported",
+        "blocking",
+        "groups",
+        "previously_bound",
+        "signatures_compared",
+        "files_moved",
+        "introduced"
+      ],
+      "properties": {
+        "current": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "existing": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "no_longer_reported": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "blocking": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "groups": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "previously_bound": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "signatures_compared": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "files_moved": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "introduced": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "required": [
+        "head",
+        "base"
+      ],
+      "properties": {
+        "head": {
+          "$ref": "#/$defs/coverage"
+        },
+        "base": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/coverage"
+            }
+          ]
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "no_longer_reported": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "line",
+          "scope",
+          "rule",
+          "fingerprint",
+          "same_scope_checked"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "scope": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rule": {
+            "type": "string",
+            "pattern": "^OG[0-9]{3}$"
+          },
+          "fingerprint": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "same_scope_checked": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "snapshot",
+          "reason"
+        ],
+        "properties": {
+          "snapshot": {
+            "enum": [
+              "head",
+              "base"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "coverage": {
+      "type": "object",
+      "required": [
+        "files",
+        "assertions",
+        "contract_sites",
+        "contract_checks",
+        "flow_sites",
+        "snapshots",
+        "order_sites",
+        "helper_comparisons",
+        "call_sites",
+        "call_checks",
+        "unresolved_calls",
+        "skipped_calls",
+        "cross_file_checks",
+        "skipped_assertions",
+        "import_hints"
+      ],
+      "properties": {
+        "files": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "assertions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "contract_sites": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "contract_checks": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "flow_sites": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "snapshots": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "order_sites": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "helper_comparisons": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "call_sites": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "call_checks": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unresolved_calls": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skipped_calls": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cross_file_checks": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skipped_assertions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "import_hints": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "root",
+              "imports"
+            ],
+            "properties": {
+              "root": {
+                "type": "string",
+                "minLength": 1
+              },
+              "imports": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "required": [
+        "path",
+        "line",
+        "scope",
+        "rule",
+        "fingerprint",
+        "group",
+        "level",
+        "state",
+        "message",
+        "help",
+        "evidence",
+        "related"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rule": {
+          "type": "string",
+          "pattern": "^OG[0-9]{3}$"
+        },
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "group": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "level": {
+          "enum": [
+            "review",
+            "advice"
+          ]
+        },
+        "state": {
+          "enum": [
+            "new",
+            "current",
+            "existing"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        },
+        "help": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "object"
+        },
+        "related": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "path",
+              "line",
+              "symbol"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "line": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "symbol": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "rule": {
+                "enum": [
+                  "OG101"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "type": "object",
+                "required": [
+                  "target",
+                  "byte_offset",
+                  "signature",
+                  "positional",
+                  "keywords",
+                  "reason",
+                  "caveats"
+                ],
+                "properties": {
+                  "target": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "byte_offset": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "signature": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "positional": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "keywords": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "caveats": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "rule": {
+                "enum": [
+                  "OG102"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "type": "object",
+                "required": [
+                  "position",
+                  "previous",
+                  "current",
+                  "arguments",
+                  "keywords",
+                  "previous_signature",
+                  "current_signature",
+                  "previous_path",
+                  "previous_line",
+                  "matched_callers"
+                ],
+                "properties": {
+                  "position": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "previous": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "current": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "arguments": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "keywords": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "previous_signature": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "current_signature": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "previous_path": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "previous_line": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "matched_callers": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "rule": {
+                "enum": [
+                  "OG003"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "type": "object",
+                "required": [
+                  "api",
+                  "expected",
+                  "alternative",
+                  "condition",
+                  "symbolic",
+                  "observed"
+                ],
+                "properties": {
+                  "api": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "expected": {
+                    "type": [
+                      "array",
+                      "null"
+                    ]
+                  },
+                  "alternative": {
+                    "type": [
+                      "array",
+                      "null"
+                    ]
+                  },
+                  "condition": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "selection": {
+                    "enum": ["first", "first_read"]
+                  },
+                  "symbolic": {
+                    "type": "boolean"
+                  },
+                  "observed": {
+                    "const": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "rule": {
+                "enum": [
+                  "OG001",
+                  "OG002"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "type": "object",
+                "required": [
+                  "api",
+                  "assertion",
+                  "checked",
+                  "invalid_checked",
+                  "contract",
+                  "examples"
+                ],
+                "properties": {
+                  "api": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "assertion": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "checked": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "invalid_checked": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "contract": {
+                    "type": "object"
+                  },
+                  "examples": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

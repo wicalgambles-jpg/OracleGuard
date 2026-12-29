@@ -4,14 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "oracleguard-tests"
-version = "0.3.0"
-description = "Find Python assertions that reject valid answers to multi-solution problems."
+version = "1.0.0"
+description = "Review Python calls and test assertions across source snapshots, entirely offline."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{name = "wicalgambles-jpg"}]
-keywords = ["testing", "assertions", "contracts", "test-oracles", "static-analysis"]
+keywords = ["testing", "assertions", "contracts", "code-review", "static-analysis"]
 dependencies = []
 
 [project.urls]

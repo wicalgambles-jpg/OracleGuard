@@ -65,6 +65,8 @@ def _validate(node, var):
         _integer(node)
         return
     if isinstance(node, ast.BoolOp):
+        if not node.values:
+            raise Unsupported("empty boolean expression")
         for n in node.values:
             _validate(n, var)
         return
@@ -98,6 +100,7 @@ def _value(node, value):
             return not _value(node.operand, value)
         return _integer(node)
     if isinstance(node, ast.BoolOp):
+        part = None
         for n in node.values:
             part = _value(n, value)
             if bool(part) == isinstance(node.op, ast.Or):
@@ -117,6 +120,8 @@ def _value(node, value):
         arg = _value(node.args[0], value)
         if isinstance(node.func, ast.Name):
             return _BUILTINS[node.func.id](arg)
+        if not isinstance(node.func, ast.Attribute):
+            raise Unsupported("unsupported callable")
         seq = _value(node.func.value, value)
         if type(seq) not in (str, list, tuple):
             raise Unsupported("index/count requires a sequence")

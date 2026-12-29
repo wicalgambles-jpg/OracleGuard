@@ -1,29 +1,25 @@
-"""Build an offline, dependency-free application from the source checkout."""
+"""Build the same offline Python application from either LF or CRLF checkouts."""
 
 import argparse
-import tempfile
-import zipapp
+import zipfile
 from pathlib import Path
-from shutil import copyfile
 
 ROOT = Path(__file__).resolve().parents[1]
+LAUNCHER = "from oracleguard.cli import main\nraise SystemExit(main())\n"
 
 
 def build(target):
-    if target.exists():
-        raise FileExistsError(target)
     target.parent.mkdir(exist_ok=True, parents=True)
-    with tempfile.TemporaryDirectory() as folder:
-        stage = Path(folder)
-        (stage / "oracleguard").mkdir()
-        for file in (ROOT / "src" / "oracleguard").glob("*.py"):
-            copyfile(file, stage / "oracleguard" / file.name)
-        copyfile(ROOT / "LICENSE", stage / "LICENSE")
-        # zipapp's generated launcher discards the return value. CI needs the exit code.
-        (stage / "__main__.py").write_text(
-            "from oracleguard.cli import main\nraise SystemExit(main())\n", encoding="utf-8"
-        )
-        zipapp.create_archive(stage, target, compressed=True)
+    files = {"__main__.py": LAUNCHER, "LICENSE": (ROOT / "LICENSE").read_text(encoding="utf-8")}
+    for file in (ROOT / "src" / "oracleguard").glob("*.py"):
+        files["oracleguard/" + file.name] = file.read_text(encoding="utf-8")
+    # Fixed metadata and stored entries avoid timestamps and zlib version differences.
+    with zipfile.ZipFile(target, "x") as out:
+        for name, source in sorted(files.items()):
+            info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+            info.create_system = 3
+            info.external_attr = 0o100644 << 16
+            out.writestr(info, source.encode("utf-8"))
 
 
 if __name__ == "__main__":

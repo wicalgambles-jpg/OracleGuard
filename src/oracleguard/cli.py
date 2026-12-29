@@ -16,7 +16,7 @@ from .report import html_report, terminal
 def _parser():
     parser = argparse.ArgumentParser(
         prog="oracleguard",
-        description="Audit Python assertions against explicit or inferred contracts.",
+        description="Review Python calls and assertions without importing the project.",
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(required=True, dest="action")
@@ -57,11 +57,86 @@ def _parser():
     scan.add_argument(
         "--explain", action="store_true", help="list up to 1,000 skipped locations in JSON"
     )
+    review = sub.add_parser("review", help="review Python snapshots (directories or ZIP files)")
+    review.add_argument("head", type=Path, help="directory or ZIP containing proposed source")
+    review.add_argument(
+        "--source-root",
+        action="append",
+        default=[],
+        metavar="DIR",
+        help="additional import root relative to both projects, e.g. packages/client/src (repeatable)",
+    )
+    review.add_argument(
+        "--base", type=Path, help="previous directory or ZIP for filtering existing findings"
+    )
+    review.add_argument(
+        "--format", choices=["text", "json", "html", "markdown", "sarif"], default="text"
+    )
+    review.add_argument("-o", "--output", type=Path, help="write a new UTF-8 file")
+    review.add_argument(
+        "--limit", type=int, default=DEFAULT_LIMIT, help="legal outputs per contract"
+    )
+    review.add_argument(
+        "--rules", type=Path, help="optional shared JSON rules for both snapshots"
+    )
+    review.add_argument(
+        "--no-probes", action="store_true", help="disable generated invalid probes"
+    )
+    review.add_argument(
+        "--no-flow", action="store_true", help="disable helper expansion for contract checks"
+    )
+    review.add_argument(
+        "--include-existing", action="store_true", help="also display matched baseline findings"
+    )
+    review.add_argument(
+        "--require",
+        dest="required",
+        action="append",
+        default=[],
+        choices=["contracts", "calls", "order"],
+        help="exit 2 if this check has no coverage in the proposed source (repeatable)",
+    )
+    review.add_argument(
+        "--fail-on",
+        choices=["review", "any", "none"],
+        default="review",
+        help="which new findings exit 1 (incomplete reviews always exit 2)",
+    )
     return parser
+
+
+def _emit(report, output):
+    if output is None:
+        configure = getattr(sys.stdout, "reconfigure", None)
+        if configure:
+            configure(encoding="utf-8")
+        print(report)
+    else:
+        with output.open("x", encoding="utf-8", newline="\n") as f:
+            f.write(report + "\n")
 
 
 def run(args):
     require(1 <= args.limit <= MAX_LIMIT, f"--limit must be 1..{MAX_LIMIT}")
+    if args.action == "review":
+        from .inputs import _decode, read_text
+        from .review import review
+        from .review_report import render
+
+        result = review(
+            args.head,
+            base=args.base,
+            required=args.required,
+            source_roots=args.source_root,
+            limit=args.limit,
+            rules=_decode(read_text(args.rules)) if args.rules else {},
+            probe=not args.no_probes,
+            flow=not args.no_flow,
+            include_existing=args.include_existing,
+            fail_on=args.fail_on,
+        )
+        _emit(render(result, args.format), args.output)
+        return result["exit_code"]
     coverage = None
     if args.action == "scan":
         require(args.min_sites >= 1, "--min-sites must be positive")
@@ -92,13 +167,7 @@ def run(args):
         report = html_report(results, coverage)
     else:
         report = terminal(results, coverage)
-    if args.output is None:
-        if hasattr(sys.stdout, "reconfigure"):
-            sys.stdout.reconfigure(encoding="utf-8")
-        print(report)
-    else:
-        with args.output.open("x", encoding="utf-8", newline="\n") as f:
-            f.write(report + "\n")
+    _emit(report, args.output)
     if args.action == "demo":
         return 0
     states = {r["status"] for r in results}

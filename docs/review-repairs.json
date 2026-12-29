@@ -1,0 +1,88 @@
+[
+  {
+    "key": "lesson",
+    "repo": "eschnou/lessong",
+    "base": {
+      "sha": "7282629ebcfd921ad80515a847622448ce4d457d",
+      "python_files": 24,
+      "python_sha256": "d95658afe2898c989445b063a4a7ce193b9566673b22e48e813318433ee8caee"
+    },
+    "head": {
+      "sha": "4d58ca6ddf2e4d5259e855bbfe6232d3360203bf",
+      "python_files": 24,
+      "python_sha256": "ed75b8e638d3028e134ee5949c59b6a203e0f1c8d3b932afd83badd25d7823b6"
+    }
+  },
+  {
+    "key": "quality",
+    "repo": "thakurajayL/quality-share",
+    "base": {
+      "sha": "7a669b80dcbe914dca0fed1450ffc08f72618323",
+      "python_files": 23,
+      "python_sha256": "90b9f986edfd190c149cf5034ae6a7e32d79f1dc4f88919e90634b4bf8de5b4d"
+    },
+    "head": {
+      "sha": "c93ec4d5f39cf2f81a71c8066cc4627fbb32e608",
+      "python_files": 23,
+      "python_sha256": "c2e57efcf38ccec8ac8cd764bd7a7fd317b424d1ead07735674e4b3b87b85ece"
+    },
+    "source_root": "pipeline/src"
+  },
+  {
+    "key": "kit",
+    "repo": "Ruf790/artcore-convert",
+    "base": {
+      "sha": "03fcc67f7acecb20a8292b31e1d9df4ebaf2448b",
+      "python_files": 67,
+      "python_sha256": "6331bc466da3cb9917b286962bd855120ec439d1a8f119e9b63f79c97028fb85"
+    },
+    "head": {
+      "sha": "5eed5bdddf9d54c664fd975ed66161d3803f3b77",
+      "python_files": 67,
+      "python_sha256": "f284b3e805de32d08b030ab18e7886560ddc82824ce026d828963444db01a6dd"
+    }
+  },
+  {
+    "key": "catalog",
+    "repo": "Heiraad/plato-catalog",
+    "base": {
+      "sha": "b7bf5948077ab6d424382406c1e0fe48fce84b80",
+      "python_files": 6,
+      "python_sha256": "7f3142c7be331d406a132c5b6787287ac0585f493f0b8e1842e09f806ccc9626"
+    },
+    "head": {
+      "sha": "aa524480756553a25d26da0534d7c6bdb56af740",
+      "python_files": 6,
+      "python_sha256": "ad343a0691b3957a07e9b59530216328d36a4ce6ef7d20c951af9916e00e4dc3"
+    }
+  },
+  {
+    "key": "leftovers",
+    "repo": "riceshowerX/arknights-operator-skill",
+    "base": {
+      "sha": "2ad42f46bb9e6a09eb0f6be00985374ff8304f2d",
+      "python_files": 44,
+      "python_sha256": "09d7f689d4e1d2bc559feaf69a64c8a44d6a76f4446618081de7b770c9e393c4"
+    },
+    "head": {
+      "sha": "29b23da70d8bad2226e83486fdb0e963432ad6a0",
+      "python_files": 44,
+      "python_sha256": "0b876abbd022ceb4bcd9a4f84033731c2b7508c5f632cf728938fd26bde83b47"
+    }
+  },
+  {
+    "key": "harness",
+    "repo": "baphled/software-factory",
+    "base": {
+      "sha": "2578984cadcc5f01c08be32ef773bbd368c6fe27",
+      "python_files": 58,
+      "python_sha256": "71db850624cdec97513d8ef7995fc720456d5be5d1ed44ace63d5a482ad7f3b9"
+    },
+    "head": {
+      "sha": "22cb290ea1ad1f7d7bbd586191028b397877194d",
+      "python_files": 58,
+      "python_sha256": "c37cc7a3f2294cc3c1946af645fda91348613c012ea3237d8ab710f175dad63a"
+    },
+    "source_root": "pipeline"
+  }
+]

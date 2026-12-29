@@ -111,8 +111,9 @@ def _graph(spec, *, skip_loops=False):
     nodes = spec["nodes"]
     vector(nodes)
     require(len(set(nodes)) == len(nodes), "nodes must be distinct")
-    edges = spec["edges"]
-    require(type(edges) is list and len(edges) <= 1024, "expected at most 1024 directed edges")
+    raw = spec["edges"]
+    require(type(raw) is list and len(raw) <= 1024, "expected at most 1024 directed edges")
+    edges: list[list[int | str]] = raw
     incoming = {v: set() for v in nodes}
     outgoing = {v: [] for v in nodes}
     for edge in edges:
@@ -256,7 +257,8 @@ _BUILD = {
 def domain(spec: dict) -> Domain:
     require(type(spec) is dict, "contract must be an object")
     kind = spec.get("kind")
-    require(type(kind) is str and kind in _BUILD, "unknown or missing contract kind")
+    if type(kind) is not str or kind not in _BUILD:
+        raise ContractError("unknown or missing contract kind")
     required, make = _BUILD[kind]
     optional = {"choices": {"complete"}, "topological": {"tie_break", "self_loops"}}.get(
         kind, set()

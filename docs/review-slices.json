@@ -1,0 +1,41 @@
+[
+  {
+    "repo": "delormeca/DumbCrawler",
+    "head": "6d9535b55d0c42635b872863ef5185f28b62cb50",
+    "base": "3f949b2b36a5d633ae339cbffae0c9d8309fddfe",
+    "key": "crawl",
+    "files": [
+      {
+        "path": "crawler/run_crawl_job.py",
+        "base": "e2112689f8531db05fcc6e576fd2460d324cd41f43fb1947e0119585a4b078b4",
+        "head": "865d151807d1a806dee4c5ee3fb2ae4053a7d24ac1afa2ed80cbb1d915854f46"
+      }
+    ]
+  },
+  {
+    "key": "embed",
+    "repo": "zhangpang692-ship-it/RAG",
+    "files": [
+      {
+        "path": "lightrag/llm/ollama.py",
+        "base": "fdb59b0fe86c6a15dbcbaee9951d3bbc9a126fe8c5349ec37be5a643945f0dce",
+        "head": "82308656a3136e7c6974eacbb8b158f02785b03347dad7b9c9894c95541962f5"
+      }
+    ],
+    "base": "8752199f45a68124b46a42c111148802f5cdb85b",
+    "head": "20544786f0d11b444c2defb28909505b60559fe9"
+  },
+  {
+    "repo": "delormeca/DumbCrawler",
+    "head": "3f949b2b36a5d633ae339cbffae0c9d8309fddfe",
+    "base": "a985d633768acb53f1c9992e04f9de5a9d6ce9a9",
+    "key": "crawl-entry",
+    "files": [
+      {
+        "path": "crawler/run_crawl_job.py",
+        "base": "1ced77fb21aff22ecd8604e8c7443f9fa14a1b6f39feaf204e75656ced631474",
+        "head": "e2112689f8531db05fcc6e576fd2460d324cd41f43fb1947e0119585a4b078b4"
+      }
+    ]
+  }
+]

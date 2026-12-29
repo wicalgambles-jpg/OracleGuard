@@ -1,0 +1,98 @@
+[
+  {
+    "key": "click",
+    "repo": "pallets/click",
+    "base": {
+      "ref": "8.1.7",
+      "sha": "874ca2bc1c30d93a4ac6e36a15ed685eafe89097",
+      "python_files": 71,
+      "python_sha256": "3aa6bdb6b7abb7a279b7000ff7060018fda9f8101a69152488eddc49792bafba"
+    },
+    "head": {
+      "ref": "8.2.0",
+      "sha": "219206a18666624072fdbb803901e5eb7ce575a1",
+      "python_files": 61,
+      "python_sha256": "12dfc8f3b5530ef3775a38930d168ee9ccada24a582f41eccddbf5016ac99f6d"
+    }
+  },
+  {
+    "key": "flask",
+    "repo": "pallets/flask",
+    "base": {
+      "ref": "3.0.3",
+      "sha": "c12a5d874c5a014495eb2db8a73f40037bc813ac",
+      "python_files": 82,
+      "python_sha256": "6b8c5a82401f864c86b5d03c52eb83501500ee0cdad2baf2c51bd31f155d55d2"
+    },
+    "head": {
+      "ref": "3.1.0",
+      "sha": "ab8149664182b662453a563161aa89013c806dc9",
+      "python_files": 83,
+      "python_sha256": "99b562b64b6a860e20a8dbf3cce74bcc7d3b0a6e0f90f99dbb7696051cc19df4"
+    }
+  },
+  {
+    "key": "attrs",
+    "repo": "python-attrs/attrs",
+    "base": {
+      "ref": "24.3.0",
+      "sha": "598494a618410490cfbe0c896b7a544f6d23e0d9",
+      "python_files": 52,
+      "python_sha256": "3b4ae04aa8b3a430d7b346cdbc308836363f62f8dca210826299160c5748e70e"
+    },
+    "head": {
+      "ref": "25.1.0",
+      "sha": "fbff14eeaf817e4b34e9c5727c8d546dc118a346",
+      "python_files": 52,
+      "python_sha256": "fb2294429104e105135eba0fcea8c0a2f27307fa9f0c3e0c649de898d9192ad9"
+    }
+  },
+  {
+    "key": "packaging",
+    "repo": "pypa/packaging",
+    "base": {
+      "ref": "24.2",
+      "sha": "d8e3b31b734926ebbcaff654279f6855a73e052f",
+      "python_files": 35,
+      "python_sha256": "fb0f436d7aedbcb80a770c58b0cd0286291d196406d2debba366c63b8ddfdfc4"
+    },
+    "head": {
+      "ref": "25.0",
+      "sha": "f58537628042c7f29780b9d33f31597e7fc9d664",
+      "python_files": 35,
+      "python_sha256": "c3625553c24dce9f4eced1cfe1b76679d6aca48cf7ffef17dbbaa94238206180"
+    }
+  },
+  {
+    "key": "requests",
+    "repo": "psf/requests",
+    "base": {
+      "ref": "v2.31.0",
+      "sha": "147c8511ddbfa5e8f71bbf5c18ede0c4ceb3bba4",
+      "python_files": 35,
+      "python_sha256": "438f5926c51020983c26fd9565b16c87e6b6d100d19dd78f5f0b7635b2c0f16e"
+    },
+    "head": {
+      "ref": "v2.32.0",
+      "sha": "d6ebc4a2f1f68b7e355fb7e4dd5ffc0845547f9f",
+      "python_files": 36,
+      "python_sha256": "1a922247e9c67e3fdac656785ee11927d520c1592dc697bf0aa75e75edae3d2f"
+    }
+  },
+  {
+    "key": "ms",
+    "repo": "pallets/markupsafe",
+    "base": {
+      "ref": "2.1.5",
+      "sha": "fbba4acd0312826cec9cfe18371c7df07962cb65",
+      "python_files": 15,
+      "python_sha256": "403d54aad487e290e1377cbf7856cfe6e65d220c976218be26a69a3c24d4e54f"
+    },
+    "head": {
+      "ref": "3.0.0",
+      "sha": "7643710ef05e9d3bfe48325f29f671679d39aaab",
+      "python_files": 11,
+      "python_sha256": "521934bd1a399c0cbc03805f05d79afa86b20c8d90259b2f0e30651432e1bf0f"
+    }
+  }
+]

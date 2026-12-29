@@ -39,3 +39,23 @@ jobs:
           python tools/build_zipapp.py dist/oracleguard.pyz
           python dist/oracleguard.pyz demo --format html -o dist/report.html
           python dist/oracleguard.pyz check examples/fixed.py
+          python -I dist/oracleguard.pyz review examples/review/after --base examples/review/before --fail-on none --require calls --format sarif -o dist/review.sarif
+  action:
+    name: Check the composite action
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: ./
+        id: check
+        with:
+          base-sha: ${{ github.sha }}
+          fail-on: any
+          require: calls
+      - name: Require an empty comparison for identical trees
+        env:
+          INTRODUCED: ${{ steps.check.outputs.introduced }}
+          BLOCKING: ${{ steps.check.outputs.blocking }}
+        run: test "$INTRODUCED" = 0 && test "$BLOCKING" = 0

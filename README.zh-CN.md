@@ -2,11 +2,58 @@
 
 [English](README.md) · [下载版本](https://github.com/wicalgambles-jpg/OracleGuard/releases/latest) · [契约说明](docs/contracts.md) · [自动测试](https://github.com/wicalgambles-jpg/OracleGuard/actions/workflows/tests.yml)
 
-**找出拒绝合法答案或放过非法答案的 Python 断言。** OracleGuard 在本地读取测试源码，从受支持的调用和输入推断契约，也能按你提供的规则寻找反例。
+**在本地审查 Python 代码改动。** OracleGuard 能根据仓库内的定义检查调用参数，也能用受支持的契约检查测试断言。即使调用文件一行未改，也能追到受影响的位置。分析过程不导入项目，不安装项目依赖，不调用模型。
+
+## 比较一次改动
+
+下载 [oracleguard.pyz](https://github.com/wicalgambles-jpg/OracleGuard/releases/latest/download/oracleguard.pyz)，放在仓库外，用 Python 3.11 或更高版本从仓库根目录运行。
+
+```sh
+git archive --format=zip --output=../before.zip HEAD
+python -I ../oracleguard.pyz review . --base ../before.zip
+```
+
+命令把工作目录和最近一次提交进行比较，也会读取符合条件、尚未加入 Git 的 Python 文件。比较已提交的改动时，把 `HEAD` 换成更早的提交。两份目录或两份本地 ZIP 也能直接比较。去掉 `--base` 可检查单份源码。
+
+在 OracleGuard 仓库中试试[示例变更](examples/review/README.md)，假设程序放在仓库根目录。
+
+```sh
+python -I oracleguard.pyz review examples/review/after --base examples/review/before --format html -o review.html
+```
+
+打开 `review.html`。示例预期返回 1，有三条需要复核的发现和一条条件式提示。
+
+| 位置 | 需要核实的问题 |
+|---|---|
+| `desk.py:5` | `price(3, 4)` 的第二个参数从单价变成附加费。调用仍能绑定，含义却变了。 |
+| `desk.py:6` | `label("book")` 仍只传一个参数，新定义还需要 `lane`。 |
+| `checks.py:7` | 发货前新增了封装步骤，旧断言会拒绝新的合法顺序。 |
+| `checks.py:11` | 测试要求目录以固定次序列出文件。工具只检查断言，不读取实际目录内容。 |
+
+## 在拉取请求中自动检查
+
+把[工作流示例](examples/oracleguard.yml)保存为 `.github/workflows/oracleguard.yml`。它调用[仓库自带的 Action](action.yml)，只需要代码读取权限，无需模型密钥、测试环境或自定义规则文件。
+
+```yaml
+name: OracleGuard
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: wicalgambles-jpg/OracleGuard@v1.0.0
+```
+
+Action 比较 PR 基线与预合并结果。默认只因新增的复核项返回 1，已有问题和条件式提示不阻断。输入或分析不完整返回 2，`--fail-on none` 也会保留这个状态。若要求至少核对一个测试契约，请加 `--require contracts`。
+
+**先看覆盖范围。** 六组公开版本变更共比较 2,508 个签名。新版快照中 4,028 处断言没有一处命中测试契约或目录顺序检查。另两次真实改动中，工具在未修改的文件里定位了 17 个新出现的不兼容调用。可查看[验证范围和漏报](docs/validation.md)及[命令、Python 接口和报告说明](docs/review.md)。
 
 ## 直接扫描现有测试
 
-下载 [oracleguard.pyz](https://github.com/wicalgambles-jpg/OracleGuard/releases/latest/download/oracleguard.pyz)。只需要 Python 3.11 或更高版本，无需安装被测项目的依赖。
+用同一份程序扫描测试目录。
 
 ```sh
 python -I oracleguard.pyz scan tests/
@@ -15,7 +62,7 @@ python -I oracleguard.pyz scan tests/ --explain --format json -o review.json
 
 试试 `scan examples/discovery.py`。即使没有安装 igraph，也能看到[这个断言](examples/discovery.py)会拒绝的另一种合法顺序。报告区分已匹配和已跳过的位置。发现反例返回 1，零匹配返回 2。返回 0 只代表匹配范围内通过。
 
-内置规则覆盖 graphlib、SymPy、Dask、more-itertools、igraph、rustworkx、NetworkX 的部分调用。在[六个项目的七个固定文件](docs/field.md)中，新版默认匹配 940 处断言中的 34 处。比旧版多出的 14 处来自两条内置规则。用于 CI 前，请检查剩余 906 处跳过的原因和[适用范围](docs/scan.md)。
+内置规则覆盖 graphlib、SymPy、Dask、more-itertools、igraph、rustworkx、NetworkX 的部分调用。在[六个项目的七个固定文件](docs/field.md)中，新版默认匹配 940 处断言中的 34 处。比 0.2 多出的 14 处来自 0.3 内置的两条规则。用于 CI 前，请检查剩余 906 处跳过的原因和[适用范围](docs/scan.md)。
 
 ## 追踪经过辅助函数的结果
 
@@ -28,7 +75,7 @@ python -I oracleguard.pyz scan examples/validator.py --format html -o order.html
 
 [第一个示例](examples/helpers.py)中，`keys_for` 调用 `shuffle` 后把结果转成集合。报告会标出两个函数的位置，给出能通过断言却多出一个元素的反例，退出码为 1。[第二个示例](examples/validator.py)中，两条断言共同检查一个排序结果。打开 `order.html` 可以看到每个非法样例在哪一行被拦下，退出码为 0。
 
-追踪限于同一个文件，可以用 `--no-flow` 关闭。[NetworkX 实例和复核方法](docs/flow.md)展示了三条断言如何联合判定。OracleGuard 目前聚焦测试断言，通用代码审查仍是长期目标。
+`scan` 可以追踪单个文件中的辅助函数。`review` 还能沿受支持的导入跨文件追踪。可以用 `--no-flow` 关闭。[NetworkX 实例和复核方法](docs/flow.md)展示了三条断言如何联合判定。
 
 ## 给自己的函数配置一次规则
 
@@ -68,7 +115,7 @@ oracleguard check examples/fixed.py
 oracleguard check examples/contracts.json --format json
 ```
 
-离线安装可从发行页下载 wheel，运行 `python -m pip install --no-index oracleguard_tests-0.3.0-py3-none-any.whl`。
+离线安装可从发行页下载 wheel，运行 `python -m pip install --no-index oracleguard_tests-1.0.0-py3-none-any.whl`。
 
 ## 看懂报告
 

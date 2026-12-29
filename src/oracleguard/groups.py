@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 from .adapters import NX_TOPO
 from .expressions import Predicate, Unsupported
-from .fixtures import Graph, builtin, name, need, ref
+from .fixtures import Graph, Unresolved, builtin, name, need, ref
 from .syntax import condition, is_assertion
 
 
@@ -93,15 +93,16 @@ def _pairs(loop, param, env, spec):
         and len(loop.target.elts) == 2
         and all(isinstance(t, ast.Name) for t in loop.target.elts)
     )
-    u, v = [t.id for t in loop.target.elts]
+    u, v = [name(t) for t in loop.target.elts]
     need(u != v and param not in (u, v))
     check = loop.body[0]
     test = check.test
     need(isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not))
     call = test.operand
+    if not isinstance(call, ast.Call):
+        raise Unresolved("expected a reversed reachability check")
     need(
-        isinstance(call, ast.Call)
-        and ref(call.func, env) == "networkx.has_path"
+        ref(call.func, env) == "networkx.has_path"
         and not call.keywords
         and len(call.args) == 3
         and name(call.args[1]) == v
@@ -138,12 +139,13 @@ def _invariant(test, param, env, spec):
             return "isinstance(result, list)", lambda x: type(x) is list
     if isinstance(test, ast.Compare) and len(test.ops) == 1 and isinstance(test.ops[0], ast.Eq):
         left, right = test.left, test.comparators[0]
-        if all(
-            isinstance(x, ast.Call)
-            and builtin(x.func, env, "set")
-            and not x.keywords
-            and len(x.args) == 1
-            for x in (left, right)
+        if (
+            isinstance(left, ast.Call)
+            and isinstance(right, ast.Call)
+            and all(
+                builtin(x.func, env, "set") and not x.keywords and len(x.args) == 1
+                for x in (left, right)
+            )
         ):
             a, b = left.args[0], right.args[0]
             if name(b) == param:

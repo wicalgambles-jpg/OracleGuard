@@ -2,6 +2,7 @@
 
 import ast
 from dataclasses import dataclass, field
+from typing import TypeGuard
 
 from .contracts import MAX_WIDTH, atom
 
@@ -72,7 +73,7 @@ def ref(node, env):
     return ""
 
 
-def builtin(node, env, *allowed):
+def builtin(node, env, *allowed) -> TypeGuard[ast.Name]:
     return isinstance(node, ast.Name) and node.id in allowed and node.id not in env
 
 
@@ -150,10 +151,12 @@ def data(node, env, budget=None):
     if isinstance(node, ast.ListComp):
         need(len(node.generators) == 1)
         gen = node.generators[0]
-        need(not gen.ifs and not gen.is_async and isinstance(gen.target, ast.Name))
+        if gen.ifs or gen.is_async or not isinstance(gen.target, ast.Name):
+            raise Unresolved("unsupported fixture or call signature")
+        target = gen.target.id
         seq = read(gen.iter)
         need(type(seq) in (tuple, list, range) and len(seq) <= MAX_WIDTH)
-        return _size([data(node.elt, {**env, gen.target.id: x}, budget) for x in seq])
+        return _size([data(node.elt, {**env, target: x}, budget) for x in seq])
     if name(node) in env:
         v = env[name(node)]
         need(not isinstance(v, (Graph, Plan)) and v is not BLOCKED)
@@ -197,10 +200,10 @@ def graph_call(call, env):
     if api == "igraph.Graph":
         kw = keywords(call, "directed")
         need("directed" in kw and data(kw["directed"], env) is True and len(a) in (1, 2))
-        edges = data(a[-1], env)
-        need(
-            type(edges) is list and all(type(e) in (tuple, list) and len(e) == 2 for e in edges)
-        )
+        raw = data(a[-1], env)
+        need(type(raw) is list)
+        edges: list[tuple[int, int] | list[int]] = raw
+        need(all(type(e) in (tuple, list) and len(e) == 2 for e in edges))
         need(all(type(i) is int and i >= 0 for e in edges for i in e))
         count = (
             data(a[0], env)

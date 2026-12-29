@@ -2,11 +2,58 @@
 
 [简体中文](README.zh-CN.md) · [Download](https://github.com/wicalgambles-jpg/OracleGuard/releases/latest) · [Contract reference](docs/contracts.md) · [Tests](https://github.com/wicalgambles-jpg/OracleGuard/actions/workflows/tests.yml)
 
-**Find Python assertions that reject valid answers or accept invalid ones.** OracleGuard reads test code as data. It can recover a contract from a supported API call, apply a shared rule for your own function, or check a contract you provide.
+**Review Python changes without installing the project.** OracleGuard checks calls against local definitions and tests against supported contracts. It can point to a caller in a file the patch never touched. All analysis runs locally, without importing the project or invoking a model.
+
+## Review a change
+
+Download [oracleguard.pyz](https://github.com/wicalgambles-jpg/OracleGuard/releases/latest/download/oracleguard.pyz) and use Python 3.11 or newer. Run from your repository with a trusted copy of the app outside it.
+
+```sh
+git archive --format=zip --output=../before.zip HEAD
+python -I ../oracleguard.pyz review . --base ../before.zip
+```
+
+This compares the working directory, including eligible untracked Python files, to the last commit. Replace `HEAD` with another revision for committed changes. Two directories or two local ZIPs work too. Omit `--base` for a single snapshot.
+
+Try the [example change](examples/review/README.md) from this checkout.
+
+```sh
+python -I oracleguard.pyz review examples/review/after --base examples/review/before --format html -o review.html
+```
+
+Open `review.html`. The example exits 1. It shows three issues for review and one conditional note.
+
+| Location | What changed |
+|---|---|
+| `desk.py:5` | The second argument of `price(3, 4)` now binds to `extra`. The caller still passes a legal number of arguments. |
+| `desk.py:6` | `label("book")` still supplies one argument. The updated definition also requires `lane`. |
+| `checks.py:7` | The dispatch graph gained a sealing step. The old test rejects the new legal order. |
+| `checks.py:11` | The test depends on directory enumeration order. OracleGuard does not read the directory. |
+
+## Add a pull request check
+
+Save [this workflow](examples/oracleguard.yml) as `.github/workflows/oracleguard.yml`. It runs the [composite action](action.yml) with read-only repository access. No test dependencies, API keys or custom rule file are required.
+
+```yaml
+name: OracleGuard
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: wicalgambles-jpg/OracleGuard@v1.0.0
+```
+
+The action compares the PR base and proposed merge. By default, new review findings fail the check. Existing findings and conditional advice stay out of the failure count. Incomplete input exits 2 even with `--fail-on none`. Use `--require contracts` when a call-only check would be insufficient.
+
+**Coverage matters.** On six release pairs, the proposed snapshots contained 4,028 assertion sites. None matched the test contracts or directory-order checks. The same run compared 2,508 signatures. In two separate historical changes, the analyzer traced 17 newly incompatible calls to unchanged files. See the [measurements and misses](docs/validation.md) and [reference for CLI, Python, JSON and SARIF](docs/review.md).
 
 ## Scan existing tests
 
-Download [oracleguard.pyz](https://github.com/wicalgambles-jpg/OracleGuard/releases/latest/download/oracleguard.pyz) and run it with Python 3.11 or newer. No test dependencies, service or account required.
+Use `scan` to inspect a directory of tests with the same app.
 
 ```sh
 python -I oracleguard.pyz scan tests/
@@ -15,7 +62,7 @@ python -I oracleguard.pyz scan tests/ --explain --format json -o review.json
 
 Try [a small unmarked example](examples/discovery.py) with `scan examples/discovery.py`. Even without igraph installed, you can see which alternative ordering the assertion rejects. Findings exit 1. The report distinguishes matched and skipped sites. **Zero matches exits 2.** A passing scan covers only matched contracts.
 
-The [scanner](docs/scan.md) handles selected graphlib, SymPy, Dask, more-itertools, igraph, rustworkx and NetworkX calls. On [seven pinned files](docs/field.md) the default now matches 34 of 940 assertion sites. Two built-in rules account for the increase from 20. Inspect the skipped sites before using the results in CI.
+The [scanner](docs/scan.md) handles selected graphlib, SymPy, Dask, more-itertools, igraph, rustworkx and NetworkX calls. On [seven pinned files](docs/field.md) the default matches 34 of 940 assertion sites. Two rules first bundled in 0.3 account for the increase from 20 in 0.2. Inspect the skipped sites before using the results in CI.
 
 ## Follow a value through helpers
 
@@ -28,7 +75,7 @@ python -I oracleguard.pyz scan examples/validator.py --format html -o order.html
 
 In [helpers.py](examples/helpers.py), `keys_for` calls `shuffle` and converts its result to a set. The report follows both calls and shows how a repeated item slips through. This example exits 1. In [validator.py](examples/validator.py), two guards protect the same order. See which line rejects each invalid probe. This example exits 0.
 
-Tracing is local to one file. Use `--no-flow` to compare direct matches. See the [NetworkX replay and limits](docs/flow.md) for a real three-assertion helper. OracleGuard focuses on test assertions. General code review is outside its scope.
+`scan` traces helpers in one file. `review` also follows supported imports across files. Use `--no-flow` to compare direct matches. See the [NetworkX replay and limits](docs/flow.md) for a real three-assertion helper.
 
 ## Describe a rule once
 
@@ -75,7 +122,7 @@ oracleguard check examples/fixed.py
 oracleguard check examples/contracts.json --format json
 ```
 
-For offline installation, download the wheel from the release and install it with `python -m pip install --no-index oracleguard_tests-0.3.0-py3-none-any.whl`.
+For offline installation, download the wheel from the release and install it with `python -m pip install --no-index oracleguard_tests-1.0.0-py3-none-any.whl`.
 
 ## See why the assertion fails
 

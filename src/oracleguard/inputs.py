@@ -36,7 +36,7 @@ def _decode(text):
         raise ContractError("invalid JSON or invalid Unicode") from exc
 
 
-def annotated(source: str, name: str, *, isolate=False):
+def annotated(source: str, name: str, *, isolate=False, optional=False):
     """Read only standalone markers directly above one supported assertion."""
     try:
         tree = ast.parse(source)
@@ -77,6 +77,8 @@ def annotated(source: str, name: str, *, isolate=False):
     for t in comments:
         if not t.string.lstrip("# ").lower().startswith("oracleguard"):
             continue
+        if optional and not t.string.lstrip("# ").lower().startswith("oracleguard:"):
+            continue
         try:
             cases.append(read_marker(t))
         except (ContractError, RecursionError, ValueError, OverflowError) as exc:
@@ -84,7 +86,7 @@ def annotated(source: str, name: str, *, isolate=False):
                 raise
             cases.append((ContractError(str(exc)), t.start[0]))
         require(len(cases) <= MAX_CASES, "too many assertions in one file")
-    require(bool(cases), f"{name}: no # oracleguard: markers found")
+    require(optional or bool(cases), f"{name}: no # oracleguard: markers found")
     return cases
 
 
