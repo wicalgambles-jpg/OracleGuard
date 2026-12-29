@@ -1,0 +1,4 @@
+{
+  "more_itertools.all_equal": {"kind": "sequence_property", "items": 0, "test": "all_equal"},
+  "sympy.utilities.iterables.is_palindromic": {"kind": "sequence_property", "items": 0, "test": "palindrome"}
+}

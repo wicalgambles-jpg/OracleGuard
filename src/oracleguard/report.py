@@ -9,6 +9,7 @@ FINDINGS = {
     "OG002": "Accepts an invalid probe",
 }
 HINTS = {
+    "sequence_property": "Check the declared property and the expected truth value for this input.",
     "topological": "Check the node multiset and each dependency. Leave independent steps unordered.",
     "permutation": "Compare sorted values to preserve both contents and multiplicities.",
     "partition": "Compare the two blocks as multisets. Keep the specified pivot boundary.",
@@ -16,7 +17,19 @@ HINTS = {
     "choices": "Compare the guard with the documented alternatives. Check whether the list is complete.",
 }
 LABELS = {"review": "Review", "clean": "Clean", "unknown": "Unknown", "snapshot": "Snapshot"}
-FOOT = "Clean covers the declared legal outputs and supplied invalid probes only."
+LABELS["error"] = "Error"
+FOOT = "Clean covers the stated legal domain and tested invalid probes only. Skipped sites have no verdict."
+
+
+def _coverage(c):
+    repeats = ", ".join(f"{x['api']} ({x['sites']})" for x in c["repeated_calls"][:3])
+    unit = "file" if c["files"] == 1 else "files"
+    return (
+        f"{c['files']} {unit} · {c['matched']} of {c['assertions']} assertion sites matched · "
+        f"{c['skipped']} skipped · {c['unprocessed']} over budget. "
+        "Inferred contracts are assumptions. Confirm the API and test intent. Counts are per check."
+        + (" Repeated unmodeled calls · " + repeats if repeats else "")
+    )
 
 
 def _show(x):
@@ -55,6 +68,16 @@ def _location(r):
 
 
 def _notes(r):
+    if r.get("api"):
+        yield f"{r['origin']} · {r['api']}" + (
+            f" · target {r['target']}" if r["target"] is not None else ""
+        )
+        if r.get("contract"):
+            yield "Inferred contract · " + _show(r["contract"])
+    if r.get("proof"):
+        yield f"Permutation invariance covers {r['proof']['legal_count']} legal orders with one representative."
+    if r.get("generated_invalid"):
+        yield f"{len(r['generated_invalid'])} generated invalid probes. Review this assertion in context."
     if r["joint"]:
         yield "Every value appears at the same position in an accepted answer. The combination fails."
     if r["exhaustive"] and r["rejected"] and not r["accepted"]:
@@ -62,11 +85,20 @@ def _notes(r):
     if r["reason"]:
         yield r["reason"]
     if r["findings"]:
-        yield HINTS[r["kind"]]
+        if r.get("tie_break", "any") != "any":
+            yield "Preserve the declared priority rule when resolving ties."
+        else:
+            yield HINTS[r["kind"]]
+    if r.get("suggestion"):
+        s = r["suggestion"]
+        yield (
+            f"Guard for this fixture ({s['legal_checked']} legal checked, {s['invalid_checked']} invalid checked) · "
+            + s["assertion"]
+        )
 
 
-def terminal(results):
-    lines = []
+def terminal(results, coverage=None):
+    lines = [_coverage(coverage), ""] if coverage is not None else []
     for r in results:
         lines.append(f"[{r['status'].upper()}] {r['name']}{_location(r)}  ({r['kind']})")
         lines.extend("  " + piece.strip() for piece in r["assertion"].splitlines())
@@ -88,7 +120,8 @@ header{background:#102f3e;color:#fff;padding:32px 36px;border-radius:18px}
 .brand{font:700 15px ui-monospace,Consolas,monospace;letter-spacing:.04em;color:#8ee6d4}
 .brand:before{content:'✓';display:inline-block;margin-right:10px;padding:0 5px;border-radius:6px;background:#8ee6d4;color:#102f3e}
 h1{font-size:clamp(26px,6vw,42px);letter-spacing:-.04em;margin:16px 0 24px;line-height:1.1}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid #36606e;padding-top:20px;gap:12px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid #36606e;padding-top:20px;gap:12px}
+.error{background:#ffe9ed;color:#921632}
 .stats span{display:block;font-size:14px;color:#c3d8df}
 .stats b{font-size:28px;line-height:1.2}
 article{background:white;margin-top:18px;border:1px solid #dbe2e6;border-radius:14px;padding:24px 30px;overflow-wrap:anywhere}
@@ -115,7 +148,7 @@ footer{padding:20px 4px}
 """
 
 
-def html_report(results):
+def html_report(results, coverage=None):
     counts = Counter(r["status"] for r in results)
     body = [
         '<!doctype html><html lang="en"><head><meta charset="utf-8">',
@@ -127,7 +160,10 @@ def html_report(results):
     ]
     for k, label in LABELS.items():
         body.append(f"<div><b>{counts[k]}</b><span>{label}</span></div>")
-    body.append("</div></header>")
+    body.append("</div>")
+    if coverage is not None:
+        body.append(f"<p>{escape(_coverage(coverage))}</p>")
+    body.append("</header>")
     for r in results:
         status = r["status"]
         body.append(

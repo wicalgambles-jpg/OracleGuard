@@ -19,6 +19,8 @@ To run directly from source, set `PYTHONPATH` to `src` in your shell instead of 
 
 ## Verification
 
+See [the field replay](docs/field.md) for optional checks on pinned inputs. A new scanner adapter needs a supported fixture, an incompatible mode, a shadowed import and a counterexample where changing only the expectation leaves the inferred contract unchanged.
+
 `tools/exhaustive.py` compares graph outputs with an independent permutation search over every loop-free directed graph on four vertices. It also checks every subset of the binary lists of lengths 1, 2 and 3 as an acceptance relation. Its final check exercises the output limit on a 32-element permutation. Run with assertions enabled.
 
 When adding a contract, test both its enumerator and its membership check against an independent definition. Cover duplicates and empty inputs. Keep limits explicit. Unsupported behavior must remain visible. No changes should import the analyzed module or run supplied expressions as Python code.

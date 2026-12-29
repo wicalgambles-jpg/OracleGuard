@@ -78,10 +78,19 @@ d = audit(
     dict(
         name="bounded",
         contract=dict(kind="permutation", items=list(range(32))),
-        assertion="len(result)==32",
+        assertion="result[0]>=0",
     )
 )
 assert d["checked"] == 1000 and d["status"] == "unknown" and not d["exhaustive"]
+invariant = audit(
+    dict(
+        name="invariant",
+        contract=dict(kind="permutation", items=list(range(32))),
+        assertion="len(result)==32",
+    )
+)
+assert invariant["checked"] == 1 and invariant["status"] == "clean" and invariant["proof"]
+assert not invariant["exhaustive"]
 metrics = dict(
     **counts,
     python=sys.version.split()[0],

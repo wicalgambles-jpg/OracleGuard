@@ -7,15 +7,16 @@ from pathlib import Path
 
 from . import __version__, audit
 from .audit import DEFAULT_LIMIT, MAX_LIMIT
+from .batch import check_files, scan_files
 from .contracts import ContractError, require
 from .demo import cases
-from .inputs import MAX_CASES, read_cases
 from .report import html_report, terminal
 
 
 def _parser():
     parser = argparse.ArgumentParser(
-        prog="oracleguard", description="Find assertions that reject legal alternatives."
+        prog="oracleguard",
+        description="Audit Python assertions against explicit or inferred contracts.",
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(required=True, dest="action")
@@ -37,35 +38,59 @@ def _parser():
         "check", parents=[common], help="audit annotated Python or JSON cases"
     )
     check.add_argument("files", nargs="+", type=Path)
+    check.add_argument("--probe", action="store_true", help="try generated invalid outputs")
+    scan = sub.add_parser(
+        "scan", parents=[common], help="discover supported calls in Python files or directories"
+    )
+    scan.add_argument("files", nargs="+", type=Path)
+    scan.add_argument(
+        "--min-sites",
+        type=int,
+        default=1,
+        help="return 2 below this many matched assertion sites",
+    )
+    scan.add_argument(
+        "--rules", type=Path, help="import-qualified adapters in a local JSON file"
+    )
+    scan.add_argument("--no-probes", action="store_true", help="check legal outputs only")
+    scan.add_argument(
+        "--explain", action="store_true", help="list up to 1,000 skipped locations in JSON"
+    )
     return parser
 
 
 def run(args):
     require(1 <= args.limit <= MAX_LIMIT, f"--limit must be 1..{MAX_LIMIT}")
-    if args.action == "demo":
-        batch = [(case, "demo", None) for case in cases()]
+    coverage = None
+    if args.action == "scan":
+        require(args.min_sites >= 1, "--min-sites must be positive")
+        results, coverage = scan_files(args)
+    elif args.action == "check":
+        results = check_files(args)
     else:
-        batch = []
-        for path in args.files:
-            batch.extend((case, path.name, line) for case, line in read_cases(path))
-            require(len(batch) <= MAX_CASES, "at most 100 cases per invocation")
-    results = []
-    for case, source, line in batch:
-        try:
-            record = audit(case, limit=args.limit)
-        except ContractError as exc:
-            raise ContractError(f"{source}, case {len(results) + 1}: {exc}") from exc
-        record.update(source=source, line=line)
-        results.append(record)
+        results = [
+            dict(audit(case, limit=args.limit), source="demo", line=None) for case in cases()
+        ]
+
+    if (
+        args.format == "text"
+        and coverage is None
+        and not args.output
+        and all(r["status"] == "error" for r in results)
+    ):
+        for r in results:
+            print(f"oracleguard: {r['name']!r} {r['reason']!r}", file=sys.stderr)
+        return 2
 
     if args.format == "json":
-        report = json.dumps(
-            {"version": __version__, "results": results}, indent=2, ensure_ascii=False
-        )
+        payload = {"version": __version__, "results": results}
+        if coverage is not None:
+            payload["coverage"] = coverage
+        report = json.dumps(payload, indent=2, ensure_ascii=False)
     elif args.format == "html":
-        report = html_report(results)
+        report = html_report(results, coverage)
     else:
-        report = terminal(results)
+        report = terminal(results, coverage)
     if args.output is None:
         if hasattr(sys.stdout, "reconfigure"):
             sys.stdout.reconfigure(encoding="utf-8")
@@ -76,7 +101,7 @@ def run(args):
     if args.action == "demo":
         return 0
     states = {r["status"] for r in results}
-    if "unknown" in states or states == {"snapshot"}:
+    if states & {"unknown", "error"} or states == {"snapshot"}:
         return 2
     return int("review" in states)
 

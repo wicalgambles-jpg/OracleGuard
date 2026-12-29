@@ -107,7 +107,7 @@ def _permutations(spec):
     return Domain("partition", generate, valid)
 
 
-def _graph(spec):
+def _graph(spec, *, skip_loops=False):
     nodes = spec["nodes"]
     vector(nodes)
     require(len(set(nodes)) == len(nodes), "nodes must be distinct")
@@ -120,6 +120,8 @@ def _graph(spec):
         require(len(edge) == 2, "each directed edge must contain two nodes")
         a, b = edge
         require(a in incoming and b in incoming, "edge refers to an unknown node")
+        if skip_loops and a == b:
+            continue
         if a not in incoming[b]:
             incoming[b].add(a)
             outgoing[a].append(b)
@@ -127,8 +129,29 @@ def _graph(spec):
 
 
 def _topological(spec):
-    nodes, incoming, _ = _graph(spec)
+    tie = spec.get("tie_break", "any")
+    loops = spec.get("self_loops", "reject")
+    require(tie in ("any", "min", "max", "fifo"), "invalid topological tie_break")
+    require(loops in ("reject", "ignore"), "invalid self_loops policy")
+    nodes, incoming, outgoing = _graph(spec, skip_loops=loops == "ignore")
     everything = set(nodes)
+
+    if tie != "any":
+        # FIFO uses the declared node order initially and edge order on release.
+        pending = {v: len(incoming[v]) for v in nodes}
+        ready = [v for v in nodes if not pending[v]]
+        order = []
+        while ready:
+            if tie != "fifo":
+                ready.sort(reverse=tie == "max")
+            u = ready.pop(0)
+            order.append(u)
+            for v in outgoing[u]:
+                pending[v] -= 1
+                if not pending[v]:
+                    ready.append(v)
+        require(len(order) == len(nodes), "topological order is impossible on a cyclic graph")
+        return Domain("topological", lambda: iter([order.copy()]), lambda y: y == order)
 
     def walk(prefix, used):
         if len(used) == len(nodes):
@@ -203,7 +226,25 @@ def _choices(spec):
     return Domain("choices", lambda: iter(options), lambda x: key(x) in keys, complete)
 
 
+PROPERTIES = {
+    "all_equal": lambda items: len(set(items)) <= 1,
+    "all_distinct": lambda items: len(set(items)) == len(items),
+    "palindrome": lambda items: items == items[::-1],
+    "nondecreasing": lambda items: items == sorted(items),
+}
+
+
+def _property(spec):
+    items = spec["items"]
+    vector(items)
+    test = spec["test"]
+    require(type(test) is str and test in PROPERTIES, "unknown sequence property")
+    expected = PROPERTIES[test](items)
+    return Domain("sequence_property", lambda: iter([expected]), lambda y: y is expected)
+
+
 _BUILD = {
+    "sequence_property": ({"items", "test"}, _property),
     "permutation": ({"items"}, _permutations),
     "partition": ({"items", "pivot"}, _permutations),
     "topological": ({"nodes", "edges"}, _topological),
@@ -217,7 +258,9 @@ def domain(spec: dict) -> Domain:
     kind = spec.get("kind")
     require(type(kind) is str and kind in _BUILD, "unknown or missing contract kind")
     required, make = _BUILD[kind]
-    optional = {"complete"} if kind == "choices" else set()
+    optional = {"choices": {"complete"}, "topological": {"tie_break", "self_loops"}}.get(
+        kind, set()
+    )
     require(
         required <= spec.keys(),
         "missing contract field: " + ", ".join(sorted(required - spec.keys())),

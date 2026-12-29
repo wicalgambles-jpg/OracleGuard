@@ -87,9 +87,7 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(check("result[0] == 1", 1)["status"], "unknown")
         self.assertEqual(check("result[0] != 1", 1)["status"], "review")
         self.assertTrue(check("len(result) == 2", 2)["exhaustive"])
-        r = check(
-            "len(result) == 32", 3, contract=dict(kind="permutation", items=list(range(32)))
-        )
+        r = check("result[0] >= 0", 3, contract=dict(kind="permutation", items=list(range(32))))
         self.assertEqual((r["checked"], r["status"]), (3, "unknown"))
 
     def test_never_discard_prior_witness_on_undefined_operation(self):
