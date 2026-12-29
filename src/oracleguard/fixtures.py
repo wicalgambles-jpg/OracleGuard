@@ -46,6 +46,7 @@ class Plan:
     api: str
     spec: dict
     view: str = "list"
+    projections: tuple[str, ...] = ()
 
 
 def name(node):
@@ -173,10 +174,23 @@ def sequence(v):
     return list(v)
 
 
+def _nx_edges(g, edges):
+    need(type(edges) in (list, tuple))
+    for edge in edges:
+        need(type(edge) in (tuple, list) and len(edge) == 2)
+        g.edge(g.node(edge[0]), g.node(edge[1]))
+
+
 def graph_call(call, env):
     """Translate a narrow set of constructors and straight-line mutations."""
     api = ref(call.func, env)
     a = call.args
+    if api == "networkx.DiGraph":
+        need(not call.keywords and len(a) <= 1)
+        g = Graph("networkx")
+        if a:
+            _nx_edges(g, data(a[0], env))
+        return g
     if api in ("rustworkx.PyDAG", "rustworkx.PyDiGraph"):
         need(not a and not call.keywords)
         return Graph("rustworkx")
@@ -212,6 +226,20 @@ def graph_call(call, env):
     g = env.get(name(call.func.value))
     need(isinstance(g, Graph) and not call.keywords)
     method = call.func.attr
+    if g.api == "networkx":
+        values = [data(x, env) for x in a]
+        if method == "add_node" and len(a) == 1:
+            g.node(values[0])
+        elif method == "add_nodes_from" and len(a) == 1:
+            for v in sequence(values[0]):
+                g.node(v)
+        elif method == "add_edge" and len(a) == 2:
+            _nx_edges(g, [values])
+        elif method == "add_edges_from" and len(a) == 1:
+            _nx_edges(g, values[0])
+        else:
+            raise Unresolved("unmodeled DiGraph mutation")
+        return BLOCKED
     if g.api == "graphlib" and method == "add":
         need(a)
         node = g.node(data(a[0], env))

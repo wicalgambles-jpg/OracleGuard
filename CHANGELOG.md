@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+
+- Follow arguments, return values and aliases through bounded, same-file Python helpers. Review the call and definition lines in all report formats. Use `scan --no-flow` for direct matches.
+- Check supported multi-assertion validators as a group. Show where each invalid probe stops. Add a NetworkX adapter for materialized topological orders on explicit directed graphs.
+- Recognize ordinary `all_equal` and `is_palindromic` calls without a rules file. Existing explicit mappings for these two functions still take precedence.
+- Distinguish matched locations from invocation counts. JSON consumers can inspect `flow`, `probe_trace` and the `topological invariants` proof method. A single row can cover several assertions.
+- Add [replay tools and measured limits](docs/flow.md) for the seven earlier files and a NetworkX helper.
+
 ## 0.2.0
 
 - Scan Python files and directories with import-aware adapters. Inspect coverage, skipped locations and repeated calls. Reuse a JSON argument mapping across tests.

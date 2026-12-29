@@ -1,0 +1,8 @@
+{
+  "key": "dag",
+  "repo": "networkx/networkx",
+  "path": "networkx/algorithms/tests/test_dag.py",
+  "sha": "48267e703e31b320b032213ee0a3ccc893a6e2d0",
+  "oid": "04526fbf46c3a7c028f0bbe1ca81d67572740422",
+  "sha256": "458488145be05ba358e5be99c29849750876f7db4fd507cee0940e9b85ccb021"
+}

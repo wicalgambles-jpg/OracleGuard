@@ -50,7 +50,8 @@ def check(app, folder, extra, files):
     assert run.returncode == 1, (run.returncode, run.stderr[:400])
     payload = json.loads(run.stdout)
     cov = payload["coverage"]
-    expected = DEFAULT | (EXTRA if "--rules" in extra else set())
+    expected = DEFAULT | EXTRA
+    assert cov["flow_sites"] == 0
     assert (cov["files"], cov["assertions"], cov["matched"]) == (7, 940, len(expected)), cov
     assert cov["skipped"] == 940 - len(expected)
     seen = set()
@@ -82,7 +83,7 @@ def main():
     parser.add_argument("--app", type=Path, default=ROOT / "dist/oracleguard.pyz")
     args = parser.parse_args()
     files = sources(args.folder)
-    for extra in (["--no-probes"], [], ["--rules", RULES]):
+    for extra in (["--no-probes"], [], ["--rules", RULES], ["--no-flow"]):
         check(args.app.resolve(), args.folder, extra, files)
 
 

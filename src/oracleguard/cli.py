@@ -53,6 +53,7 @@ def _parser():
         "--rules", type=Path, help="import-qualified adapters in a local JSON file"
     )
     scan.add_argument("--no-probes", action="store_true", help="check legal outputs only")
+    scan.add_argument("--no-flow", action="store_true", help="disable local helper tracing")
     scan.add_argument(
         "--explain", action="store_true", help="list up to 1,000 skipped locations in JSON"
     )

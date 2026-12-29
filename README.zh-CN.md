@@ -15,7 +15,20 @@ python -I oracleguard.pyz scan tests/ --explain --format json -o review.json
 
 试试 `scan examples/discovery.py`。即使没有安装 igraph，也能看到[这个断言](examples/discovery.py)会拒绝的另一种合法顺序。报告区分已匹配和已跳过的位置。发现反例返回 1，零匹配返回 2。返回 0 只代表匹配范围内通过。
 
-内置规则覆盖 graphlib、SymPy、Dask、more-itertools、igraph、rustworkx 的部分调用。[六个项目的回归记录](docs/field.md)显示，940 处统计位置中默认匹配 20 处，增加两条规则后匹配 34 处。请根据[适用范围](docs/scan.md)判断能否用于自己的接口。
+内置规则覆盖 graphlib、SymPy、Dask、more-itertools、igraph、rustworkx、NetworkX 的部分调用。在[六个项目的七个固定文件](docs/field.md)中，新版默认匹配 940 处断言中的 34 处。比旧版多出的 14 处来自两条内置规则。用于 CI 前，请检查剩余 906 处跳过的原因和[适用范围](docs/scan.md)。
+
+## 追踪经过辅助函数的结果
+
+在仓库根目录用下载的单文件程序扫描示例。两个示例都无需安装被测库。
+
+```sh
+python -I oracleguard.pyz scan examples/helpers.py
+python -I oracleguard.pyz scan examples/validator.py --format html -o order.html
+```
+
+[第一个示例](examples/helpers.py)中，`keys_for` 调用 `shuffle` 后把结果转成集合。报告会标出两个函数的位置，给出能通过断言却多出一个元素的反例，退出码为 1。[第二个示例](examples/validator.py)中，两条断言共同检查一个排序结果。打开 `order.html` 可以看到每个非法样例在哪一行被拦下，退出码为 0。
+
+追踪限于同一个文件，可以用 `--no-flow` 关闭。[NetworkX 实例和复核方法](docs/flow.md)展示了三条断言如何联合判定。OracleGuard 目前聚焦测试断言，通用代码审查仍是长期目标。
 
 ## 给自己的函数配置一次规则
 
@@ -55,7 +68,7 @@ oracleguard check examples/fixed.py
 oracleguard check examples/contracts.json --format json
 ```
 
-离线安装可从发行页下载 wheel，运行 `python -m pip install --no-index oracleguard_tests-0.2.0-py3-none-any.whl`。
+离线安装可从发行页下载 wheel，运行 `python -m pip install --no-index oracleguard_tests-0.3.0-py3-none-any.whl`。
 
 ## 看懂报告
 

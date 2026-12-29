@@ -5,9 +5,10 @@ from collections import Counter
 from pathlib import Path
 
 from .adapters import validate_rules
-from .audit import audit
+from .audit import _audit, audit
 from .contracts import ContractError, require
 from .discovery import discover
+from .flow import Recovery
 from .inputs import MAX_CASES, _decode, read_cases, read_text
 
 MAX_FILES = 1000
@@ -107,6 +108,8 @@ def check_files(args):
 def scan_files(args):
     rules = validate_rules(_decode(read_text(args.rules))) if args.rules else {}
     counts = dict(files=0, assertions=0, matched=0, skipped=0, unprocessed=0)
+    counts.update(flow_sites=0, flow_contexts=0, blocked_calls=0)
+    blocked = []
     reasons = Counter()
     opportunities = Counter()
     first = {}
@@ -119,15 +122,34 @@ def scan_files(args):
             try:
                 require(path.suffix.lower() == ".py", "scan expects .py files or directories")
                 candidates = []
-                sites = discover(read_text(path), rules, candidates)
+                flow = Recovery()
+                sites = discover(
+                    read_text(path), rules, candidates, recovery=None if args.no_flow else flow
+                )
+                counts["blocked_calls"] += len(flow.blocked)
+                if args.explain:
+                    blocked.extend(
+                        dict(x, source=source) for x in flow.blocked[: 1000 - len(blocked)]
+                    )
+                covered = {site for check in flow.checks for site in check.sites}
                 for api, arity, n in candidates:
+                    if any(pos[0] == n for pos in covered):
+                        continue
                     opportunities[api, arity] += 1
                     first.setdefault((api, arity), (source, n))
             except (OSError, ValueError, RecursionError, OverflowError) as exc:
                 rows.append(failure(source, None, str(exc)))
                 continue
             counts["assertions"] += len(sites)
-            for line, column, reason, parts in sites:
+            tasks = [
+                (line, column, why, parts, None)
+                for line, column, why, parts in sites
+                if (line, column) not in covered
+            ]
+            tasks.extend((*check.sites[0], "", check.parts, check) for check in flow.checks)
+            done = set()
+            over = set()
+            for line, column, reason, parts, check in sorted(tasks, key=lambda x: x[:2]):
                 if not parts:
                     counts["skipped"] += 1
                     reasons[reason] += 1
@@ -136,19 +158,25 @@ def scan_files(args):
                             dict(source=source, line=line, column=column, reason=reason)
                         )
                     continue
+                positions = set(check.sites) if check else {(line, column)}
                 if len(rows) + len(parts) > MAX_RESULTS:
-                    counts["unprocessed"] += 1
+                    over.update(positions)
                     continue
-                counts["matched"] += 1
+                done.update(positions)
+                if check:
+                    counts["flow_contexts"] += 1
                 for api, spec, expr, target in parts:
                     label = f"{source}:{line}"
+                    if check and check.call != (line, column):
+                        label += f" [call {check.call[0]}]"
                     if target is not None:
                         label += f" [target {target}]"
                     try:
-                        record = audit(
+                        record = _audit(
                             dict(name=label[-160:], assertion=expr, contract=spec),
                             limit=args.limit,
                             probe=not args.no_probes,
+                            group=check.group if check else None,
                         )
                         record.update(source=source, line=line)
                     except (ContractError, RecursionError, OverflowError) as exc:
@@ -161,7 +189,23 @@ def scan_files(args):
                         target=target,
                         origin="user rule" if api in rules else "built-in adapter",
                     )
+                    if check:
+                        record["flow"] = dict(
+                            call_line=check.call[0],
+                            call_column=check.call[1],
+                            steps=check.trace,
+                            assertions=[{"line": p[0], "column": p[1]} for p in check.sites],
+                        )
                     rows.append(record)
+            counts["matched"] += len(done)
+            counts["flow_sites"] += len(done & covered)
+            counts["unprocessed"] += len(over - done)
+            if flow.truncated:
+                rows.append(failure(source, None, "helper context limit reached"))
+            if over & done:
+                rows.append(
+                    failure(source, None, "some repeated calls exceeded the result budget")
+                )
     except (OSError, ValueError) as exc:
         rows.append(failure("scan", None, str(exc)))
     if counts["unprocessed"]:
@@ -188,4 +232,5 @@ def scan_files(args):
     ]
     if args.explain:
         counts["skipped_sites"] = skips
+        counts["blocked_contexts"] = blocked
     return rows, counts

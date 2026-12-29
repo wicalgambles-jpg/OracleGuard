@@ -10,6 +10,7 @@ Use Python 3.11 or newer from a clean virtual environment.
 python -m pip install -e .
 python -m unittest discover -s tests -v
 python tools/exhaustive.py
+python tools/verify_groups.py
 python tools/build_zipapp.py dist/oracleguard.pyz
 python dist/oracleguard.pyz demo
 python dist/oracleguard.pyz check examples/fixed.py
@@ -18,6 +19,8 @@ python dist/oracleguard.pyz check examples/fixed.py
 To run directly from source, set `PYTHONPATH` to `src` in your shell instead of installing. Building the zipapp requires only the standard library and a new destination path. To build a wheel, use `python -m build --wheel` with the `build` frontend installed.
 
 ## Verification
+
+[Helper checks](docs/flow.md) include a small-graph search and optional replays with pinned source files. Cover both the accepted shape and an unsupported variant before extending a helper rule.
 
 See [the field replay](docs/field.md) for optional checks on pinned inputs. A new scanner adapter needs a supported fixture, an incompatible mode, a shadowed import and a counterexample where changing only the expectation leaves the inferred contract unchanged.
 

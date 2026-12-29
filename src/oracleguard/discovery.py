@@ -3,7 +3,7 @@
 import ast
 import copy
 
-from .adapters import BUILTINS, infer
+from .adapters import BUILTINS, PRESETS, infer
 from .contracts import ContractError, require
 from .fixtures import (
     BLOCKED,
@@ -23,12 +23,13 @@ from .syntax import condition, is_assertion
 UNSUPPORTED = (ValueError, TypeError, OverflowError, RecursionError, KeyError, IndexError)
 FUNCTION = (ast.FunctionDef, ast.AsyncFunctionDef)
 PROJECTIONS = ("set", "sorted", "len")
+APIS = BUILTINS | PRESETS.keys()
 
 
 def _pure(call, env):
     if builtin(call.func, env, *PROJECTIONS, "list", "range"):
         return True
-    if ref(call.func, env) in BUILTINS:
+    if ref(call.func, env) in APIS:
         return True
     if isinstance(call.func, ast.Attribute):
         g = env.get(name(call.func.value))
@@ -61,7 +62,7 @@ def _value(expr, env, rules):
             return list(val)
         if builtin(expr.func, env, "range"):
             return data(expr, env)
-        if ref(expr.func, env) in BUILTINS | rules.keys() or _pure(expr, env):
+        if ref(expr.func, env) in APIS | rules.keys() or _pure(expr, env):
             return infer(expr, env, rules)
         return graph_call(expr, env)
     if isinstance(expr, ast.GeneratorExp):
@@ -90,7 +91,7 @@ def _lookup(n, env, rules):
             return None
         if isinstance(n, ast.Call) and not (
             builtin(n.func, env, "list")
-            or ref(n.func, env) in BUILTINS | rules.keys()
+            or ref(n.func, env) in APIS | rules.keys()
             or (
                 isinstance(n.func, ast.Attribute)
                 and n.func.attr in ("topological_sorting", "get_shortest_path", "static_order")
@@ -153,7 +154,12 @@ def _extract(test, env, rules):
     class Replace(ast.NodeTransformer):
         def visit(self, node):
             if node is target:
-                return ast.Name(id="result", ctx=ast.Load())
+                result = ast.Name(id="result", ctx=ast.Load())
+                for op in plan.projections:
+                    result = ast.Call(
+                        func=ast.Name(id=op, ctx=ast.Load()), args=[result], keywords=[]
+                    )
+                return result
             return super().visit(node)
 
         def visit_Call(self, node):
@@ -172,10 +178,10 @@ def _extract(test, env, rules):
 
         def visit_Name(self, node):
             value = env.get(node.id, BLOCKED)
-            need(type(value) in (list, tuple, int, str), "unbound comparison operand")
+            need(type(value) in (list, tuple, int, str, bool), "unbound comparison operand")
 
             def plain(x):
-                return type(x) in (int, str) or (
+                return type(x) in (int, str, bool) or (
                     type(x) in (list, tuple) and all(plain(i) for i in x)
                 )
 
@@ -284,14 +290,14 @@ def _unmodeled(test, env, rules):
         return None
     call = calls[0]
     api = ref(call.func, env)
-    if not api or "." not in api or api in BUILTINS or api in rules or call.keywords:
+    if not api or "." not in api or api in APIS or api in rules or call.keywords:
         return None
     if not 1 <= len(call.args) <= 4 or any(isinstance(a, ast.Starred) for a in call.args):
         return None
     return (api, len(call.args))
 
 
-def discover(source, rules, opportunities=None):
+def discover(source, rules, opportunities=None, *, recovery=None):
     """Return matched sites and a separate census of all other supported entry forms."""
     try:
         tree = ast.parse(source)
@@ -372,6 +378,7 @@ def discover(source, rules, opportunities=None):
                 imports.clear()
     # Module-level examples and bare test snippets see only preceding assignments.
     block(tree.body, {})
+    prepared = {}
     for f in tree.body:
         if isinstance(f, FUNCTION) and not f.decorator_list:
             block(f.body, _scope(f, imports))
@@ -390,7 +397,8 @@ def discover(source, rules, opportunities=None):
                 setup = methods["setUp"]
                 state = _scope(setup, imports)
                 block(setup.body, state, unit=True, setup=True)
-                base.update({k: v for k, v in state.items() if k and k.startswith("self.")})
+                prepared[f] = {k: v for k, v in state.items() if k and k.startswith("self.")}
+                base.update(prepared[f])
             for method in methods.values():
                 if method.name != "setUp" and not method.decorator_list:
                     local = _scope(method, base)
@@ -410,6 +418,8 @@ def discover(source, rules, opportunities=None):
                         )
                     )
                     block(method.body, local, unit=standard)
+    if recovery is not None:
+        recovery.collect(tree, imports, sites, marked, rules, prepared)
     return [
         (s.lineno, s.col_offset, reason, parts)
         for s, (reason, parts) in sorted(

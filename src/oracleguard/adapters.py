@@ -10,7 +10,13 @@ PERMUTE = "more_itertools.random_permutation"
 DASK = "dask.core.get_dependencies"
 TOPO = "rustworkx.topological_sort"
 ROUTES = "rustworkx.digraph_dijkstra_shortest_paths"
-BUILTINS = {SYMPY, PERMUTE, DASK, TOPO, ROUTES}
+NX_TOPO = "networkx.topological_sort"
+BUILTINS = {SYMPY, PERMUTE, DASK, TOPO, ROUTES, NX_TOPO}
+# These formerly required a sidecar. Explicit rules still take precedence.
+PRESETS = {
+    "more_itertools.all_equal": "all_equal",
+    "sympy.utilities.iterables.is_palindromic": "palindrome",
+}
 FIELDS = {
     "sequence_property": ("items",),
     "permutation": ("items",),
@@ -155,6 +161,25 @@ def _routes(api, call, g, env):
 def infer(call, env, rules):
     api = ref(call.func, env)
     args = call.args
+    if api == NX_TOPO:
+        need(len(args) == 1 and not call.keywords)
+        g = env.get(name(args[0]))
+        need(isinstance(g, Graph) and g.api == "networkx", "need an explicit DiGraph")
+        return Plan(api, g.spec(), "iterator")
+    if api in PRESETS and api not in rules:
+        need(
+            len(args) == 1 and not call.keywords,
+            "only the full sequence without a key is modeled",
+        )
+        value = data(args[0], env)
+        items = sequence(list(value) if type(value) is str else value)
+        need(
+            all(type(x) in (str, int) for x in items) and len({type(x) for x in items}) <= 1,
+            "need a homogeneous literal sequence",
+        )
+        return Plan(
+            api, dict(kind="sequence_property", items=items, test=PRESETS[api]), "boolean"
+        )
     if api in rules:
         rule = rules[api]
         kind = rule["kind"]

@@ -15,7 +15,20 @@ python -I oracleguard.pyz scan tests/ --explain --format json -o review.json
 
 Try [a small unmarked example](examples/discovery.py) with `scan examples/discovery.py`. Even without igraph installed, you can see which alternative ordering the assertion rejects. Findings exit 1. The report distinguishes matched and skipped sites. **Zero matches exits 2.** A passing scan covers only matched contracts.
 
-The [scanner](docs/scan.md) supports a subset of graphlib, SymPy, Dask, more-itertools, igraph and rustworkx calls. On [seven pinned files](docs/field.md) it matched 20 of 940 assertion sites by default and 34 with two extra rules. These are targeted regression files. Broad code review is still out of scope.
+The [scanner](docs/scan.md) handles selected graphlib, SymPy, Dask, more-itertools, igraph, rustworkx and NetworkX calls. On [seven pinned files](docs/field.md) the default now matches 34 of 940 assertion sites. Two built-in rules account for the increase from 20. Inspect the skipped sites before using the results in CI.
+
+## Follow a value through helpers
+
+Try the examples from a checkout. Neither command imports the example file.
+
+```sh
+python -I oracleguard.pyz scan examples/helpers.py
+python -I oracleguard.pyz scan examples/validator.py --format html -o order.html
+```
+
+In [helpers.py](examples/helpers.py), `keys_for` calls `shuffle` and converts its result to a set. The report follows both calls and shows how a repeated item slips through. This example exits 1. In [validator.py](examples/validator.py), two guards protect the same order. See which line rejects each invalid probe. This example exits 0.
+
+Tracing is local to one file. Use `--no-flow` to compare direct matches. See the [NetworkX replay and limits](docs/flow.md) for a real three-assertion helper. OracleGuard focuses on test assertions. General code review is outside its scope.
 
 ## Describe a rule once
 
@@ -62,7 +75,7 @@ oracleguard check examples/fixed.py
 oracleguard check examples/contracts.json --format json
 ```
 
-For offline installation, download the wheel from the release and install it with `python -m pip install --no-index oracleguard_tests-0.2.0-py3-none-any.whl`.
+For offline installation, download the wheel from the release and install it with `python -m pip install --no-index oracleguard_tests-0.3.0-py3-none-any.whl`.
 
 ## See why the assertion fails
 

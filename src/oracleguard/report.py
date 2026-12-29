@@ -27,6 +27,7 @@ def _coverage(c):
     return (
         f"{c['files']} {unit} · {c['matched']} of {c['assertions']} assertion sites matched · "
         f"{c['skipped']} skipped · {c['unprocessed']} over budget. "
+        f"Helper tracing matched {c['flow_sites']} sites in {c['flow_contexts']} contexts, {c['blocked_calls']} calls unresolved. "
         "Inferred contracts are assumptions. Confirm the API and test intent. Counts are per check."
         + (" Repeated unmodeled calls · " + repeats if repeats else "")
     )
@@ -64,17 +65,34 @@ def _location(r):
     if r.get("line") is None:
         return ""
     where = f"{r['source']}:{r['line']}"
-    return "" if where == r["name"] else " · " + _safe(where)
+    return (
+        "" if where == r["name"] or r["name"].startswith(where + " [") else " · " + _safe(where)
+    )
 
 
 def _notes(r):
+    if r.get("flow"):
+        f = r["flow"]
+        yield "Helpers · " + " → ".join(
+            f"{t['function']} (defined L{t['definition']}, called L{t['call']})"
+            for t in f["steps"]
+        )
+        if len(f["assertions"]) > 1:
+            yield "Checked together · " + ", ".join(f"L{p['line']}" for p in f["assertions"])
+    if r.get("probe_trace"):
+        yield "Probe stops · " + ", ".join(
+            f"L{p['rejected_at']}" if p["rejected_at"] is not None else "admitted"
+            for p in r["probe_trace"]
+        )
     if r.get("api"):
         yield f"{r['origin']} · {r['api']}" + (
             f" · target {r['target']}" if r["target"] is not None else ""
         )
         if r.get("contract"):
             yield "Inferred contract · " + _show(r["contract"])
-    if r.get("proof"):
+    if r.get("proof", None) and r["proof"]["method"] == "topological invariants":
+        yield "Every legal order contains all nodes once. No later node can reach an earlier one."
+    elif r.get("proof"):
         yield f"Permutation invariance covers {r['proof']['legal_count']} legal orders with one representative."
     if r.get("generated_invalid"):
         yield f"{len(r['generated_invalid'])} generated invalid probes. Review this assertion in context."

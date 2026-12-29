@@ -1,4 +1,6 @@
-# What seven upstream files tell us
+# Seven upstream files in v0.2.0
+
+**Version note.** The table preserves the v0.2.0 baseline. In v0.3.0 the last column is the default, with 34 matched sites and 38 checks. [Helper tracing and controls](flow.md) describes the separate NetworkX file and the controlled variants.
 
 [Scanner](scan.md) · [Source manifest](field-sources.json) · [Offline replay](../tools/field_check.py)
 
@@ -42,4 +44,4 @@ python tools/build_zipapp.py dist/oracleguard.pyz
 python tools/field_check.py SNAPSHOTS
 ```
 
-The replay verifies the default set, the legal-only set and the extra declarations. The controlled mutations and version comparisons above are separate local checks.
+The current replay checks all 34 sites by default, with probes disabled, with the two explicit declarations and with tracing disabled. Use the v0.2.0 tag and its replay for the earlier defaults. The controlled mutations and version comparisons above are separate local checks.

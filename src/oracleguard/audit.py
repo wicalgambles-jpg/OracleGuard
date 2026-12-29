@@ -49,6 +49,11 @@ def audit(case: dict, *, limit: int = DEFAULT_LIMIT, probe: bool = False) -> dic
     A review is backed by a concrete witness. A clean result requires complete
     coverage of the declared legal domain. Invalid probes are always optional.
     """
+    return _audit(case, limit=limit, probe=probe)
+
+
+def _audit(case, *, limit, probe, group=None):
+    """Only a scanner-validated helper can supply a grouped predicate."""
     require(type(limit) is int and 1 <= limit <= MAX_LIMIT, f"limit must be 1..{MAX_LIMIT}")
     require(type(probe) is bool, "probe must be a boolean")
     require(type(case) is dict, "case must be an object")
@@ -114,8 +119,12 @@ def audit(case: dict, *, limit: int = DEFAULT_LIMIT, probe: bool = False) -> dic
     accepted, rejected = [], []
     outputs = spec.outputs()
     try:
-        predicate = Predicate(text, var)
-        proof = permutation_proof(case["contract"], predicate.tree, limit)
+        if group is not None:
+            predicate = group
+            proof = group.proof
+        else:
+            predicate = Predicate(text, var)
+            proof = permutation_proof(case["contract"], predicate.tree, limit)
         for candidate in _take(outputs, 1 if proof else limit):
             (accepted if predicate.matches(candidate) else rejected).append(candidate)
         if proof:
@@ -133,9 +142,15 @@ def audit(case: dict, *, limit: int = DEFAULT_LIMIT, probe: bool = False) -> dic
                 : 32 - len(probes)
             ]
             probes = probes + result["generated_invalid"]
+        if group is not None:
+            result["probe_trace"] = []
         for sample in probes:
             if predicate.matches(sample):
                 result["examples"].setdefault("admitted_invalid", sample)
+            if group is not None:
+                result["probe_trace"].append(
+                    {"value": sample, "rejected_at": group.rejected_at}
+                )
             result["invalid_checked"] += 1
     except Unsupported as exc:
         result["reason"] = str(exc)

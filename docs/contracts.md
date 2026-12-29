@@ -90,7 +90,8 @@ In `check`, there is no name lookup into the file. Built-ins have their usual me
 | `exhaustive` | All declared legal outputs were checked and the domain is closed. It says nothing about coverage outside that domain. |
 | `invalid_checked` | Number of explicit or generated probes with a defined verdict |
 | `generated_invalid` | Additional non-members selected for checking |
-| `proof` | Optional permutation invariant and number of covered orders. `exhaustive` stays false when only a representative is checked. |
+| `proof` | Permutation invariance with the number of legal orders, or [topological invariants](flow.md) with validator lines in `scan`. `exhaustive` stays false when only a representative is checked. |
+| `flow`, `probe_trace` | Optional `scan` fields for helper calls and the first guard that rejects each invalid probe. |
 | `suggestion` | Optional guard for this input. Rechecked on the covered legal domain and concrete probes. No automatic rewriting. |
 | `examples` | First available `accepted`, `rejected` and `admitted_invalid` witnesses |
 | `joint` | Same-position evidence for a rejected list, or null if no such witness was observed |
