@@ -1,0 +1,26 @@
+# Contributing
+
+Use a small, synthetic case with an explicit rule and an expected outcome. Include a legal counterexample when proposing a new finding. Never attach credentials, private test suites or reports with sensitive values.
+
+## Local development
+
+Use Python 3.11 or newer from a clean virtual environment.
+
+```sh
+python -m pip install -e .
+python -m unittest discover -s tests -v
+python tools/exhaustive.py
+python tools/build_zipapp.py dist/oracleguard.pyz
+python dist/oracleguard.pyz demo
+python dist/oracleguard.pyz check examples/fixed.py
+```
+
+To run directly from source, set `PYTHONPATH` to `src` in your shell instead of installing. Building the zipapp requires only the standard library and a new destination path. To build a wheel, use `python -m build --wheel` with the `build` frontend installed.
+
+## Verification
+
+`tools/exhaustive.py` compares graph outputs with an independent permutation search over every loop-free directed graph on four vertices. It also checks every subset of the binary lists of lengths 1, 2 and 3 as an acceptance relation. Its final check exercises the output limit on a 32-element permutation. Run with assertions enabled.
+
+When adding a contract, test both its enumerator and its membership check against an independent definition. Cover duplicates and empty inputs. Keep limits explicit. Unsupported behavior must remain visible. No changes should import the analyzed module or run supplied expressions as Python code.
+
+Run `ruff check .` and `ruff format --check .` if you have Ruff installed. Tests run on Linux and Windows in the GitHub Actions workflow.
